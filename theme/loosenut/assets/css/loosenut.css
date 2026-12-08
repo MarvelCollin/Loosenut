@@ -432,3 +432,4 @@ html.ln-motion{scroll-behavior:auto}
 .ln .ln-lost__jobs a span:last-child{font-family:var(--ln-display);font-weight:800}
 .ln .ln-lost__small{color:var(--ln-dim);margin:0}
 .ln .ln-caption{transition:opacity .18s ease}.ln .ln-caption.is-spinning{opacity:.35}
+.ln .ln-wall.is-3d .ln-panel.is-off .ln-panel__title,.ln .ln-wall.is-3d .ln-panel.is-off .ln-panel__ticket{visibility:hidden;opacity:0;transition:none}

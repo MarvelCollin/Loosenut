@@ -240,6 +240,7 @@
         if (item.visible !== visible) {
           item.visible = visible;
           item.panel.style.visibility = visible ? 'visible' : 'hidden';
+          item.panel.classList.toggle('is-off', !visible);
         }
         if (!visible) return;
         item.panel.style.transform = 'rotateY(' + a.toFixed(2) + 'deg) translateZ(' + (-g.radius).toFixed(1) + 'px)';
@@ -485,6 +486,7 @@
       }
       items.forEach((item) => {
         item.panel.style.removeProperty('visibility');
+        item.panel.classList.remove('is-off');
         item.panel.style.removeProperty('transform');
         item.shadeEl.style.removeProperty('opacity');
         item.panel.classList.remove('is-current', 'is-far');
