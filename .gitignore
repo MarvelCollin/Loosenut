@@ -1,4 +1,53 @@
+# Secrets
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Database dumps and backups
+*.sql
+*.sql.gz
+*.sqlite
+*.dump
+*.bak
+*.backup
+*.wpress
+backups/
+backup/
+
+# WordPress runtime files
+wp-content/uploads/
+uploads/
+wp-content/cache/
+wp-content/upgrade/
+wp-config.php
+
+# Node
 node_modules/
+npm-debug.log*
+
+# Logs
+*.log
+logs/
+debug.log
+
+# Script and tool output
 scripts/out/
 docs/lighthouse/*.json
+.lighthouseci/
+.cache/
+tmp/
+temp/
+out/
+udd*/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
