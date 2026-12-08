@@ -67,8 +67,8 @@ $options = [
     'woocommerce_cod_settings' => [
         'enabled'            => 'yes',
         'title'              => 'Pay at the counter',
-        'description'        => 'Pay by card or cash when you drop the bike off. We hold your slot until 15 minutes past the time.',
-        'instructions'       => 'Pay at the counter when you drop the bike off at 412 G Street. We hold your slot until 15 minutes past the time.',
+        'description'        => 'Pay by card, Apple Pay, Google Pay or cash when you collect the bike. Nothing is charged online.',
+        'instructions'       => 'Pay at the counter when you collect the bike from 412 G Street.',
         'enable_for_methods' => [],
         'enable_for_virtual' => 'yes',
     ],
@@ -196,7 +196,7 @@ update_option('rank-math-options-sitemap', $sitemap);
 
 WC_Install::create_pages();
 $wc_pages = [
-    'woocommerce_cart_page_id'      => ['Basket', '[woocommerce_cart]'],
+    'woocommerce_cart_page_id'      => ['Cart', '[woocommerce_cart]'],
     'woocommerce_checkout_page_id'  => ['Checkout', '[woocommerce_checkout]'],
     'woocommerce_myaccount_page_id' => ['Your account', '[woocommerce_my_account]'],
 ];
@@ -271,6 +271,16 @@ if ($kit_id) {
         'hello_footer_logo_display' => 'no',
     ]);
     update_post_meta($kit_id, '_elementor_page_settings', $kit);
+}
+
+foreach (['keys', 'ssl', 'style', '3ds', 'sca', 'phpver', 'wcver', 'curl'] as $notice) {
+    update_option('wc_stripe_show_' . $notice . '_notice', 'no');
+}
+foreach (get_users(['role' => 'administrator', 'fields' => 'ID']) as $admin_id) {
+    wp_set_current_user((int) $admin_id);
+    if (class_exists('\Elementor\User')) {
+        \Elementor\User::set_user_notice('onboarding_finish_setup', true);
+    }
 }
 
 WP_CLI::success('Options, payments, SEO, cache, security and Elementor kit set.');
