@@ -17,7 +17,7 @@
 .ln-book__time{font-family:var(--ln-display);font-size:1.5rem;line-height:1;text-transform:uppercase}
 .ln-book__left{font-size:.9rem}
 .ln-book__slot.is-full{opacity:.45;cursor:not-allowed;text-decoration:line-through}
-.ln-book__job:hover,.ln-book__day:hover,.ln-book__slot:not(.is-full):hover,.ln-book__option:hover{background:var(--ln-step-2)}
+@media (hover:hover){.ln-book__job:not(:has(input:checked)):hover,.ln-book__day:not(:has(input:checked)):hover,.ln-book__slot:not(.is-full):not(:has(input:checked)):hover,.ln-book__option:not(:has(input:checked)):hover{background:var(--ln-step-2)}}
 .ln-book__slot:active{transform:scale(.97)}
 .ln-book label:has(input:checked){background:var(--ln-accent);color:var(--ln-on-accent)}
 .ln-book label:has(input:checked) .ln-book__left{color:inherit}
