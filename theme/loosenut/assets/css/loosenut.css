@@ -269,6 +269,7 @@ html.ln-motion{scroll-behavior:auto}
 .ln .wpcf7-form .ln-form__help{font-family:var(--ln-text);text-transform:none;font-size:1rem;color:var(--ln-dim)}
 .ln .wpcf7-not-valid-tip{font-family:var(--ln-text);text-transform:none;font-size:1rem;color:#9c2b12}
 .ln .wpcf7 form .wpcf7-response-output{margin:0;padding:1rem;border:0;background:var(--ln-ground);color:var(--ln-ink)}
+.ln .wpcf7 form .wpcf7-response-output:empty{display:none}
 .ln .wpcf7 form.sent .wpcf7-response-output{background:var(--ln-hivis);color:var(--ln-ground)}
 .ln .wpcf7-spinner{margin:0 0 0 1rem}
 
