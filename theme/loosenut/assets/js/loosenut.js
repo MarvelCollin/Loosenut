@@ -168,16 +168,27 @@
       const width = wall.clientWidth || window.innerWidth;
       const height = wall.clientHeight || window.innerHeight * 0.7;
       const phone = width < 700;
-      const radius = phone ? Math.max(width * 1.3, 420) : Math.max(width * 0.75, 640);
-      const perspective = radius * (phone ? 0.9 : 0.55);
+      const radius = phone ? width * 1.6 : Math.max(width * 0.9, 760);
+      const perspective = radius * (phone ? 1.1 : 1.25);
       const seg = 2 * radius * Math.tan(Math.PI / count) + 2;
       const far = perspective / (perspective + radius);
-      const picCentre = phone ? 0.34 : 0.36;
-      const picw = Math.min(seg * (phone ? 0.8 : 0.78), (height * (phone ? 0.36 : 0.42)) / far / 1.25);
-      const top = -(0.5 - 0.08) * height / far;
-      const bottom = ((phone ? 0.62 : 0.66) - 0.5) * height / far;
-      const pictop = (picCentre - 0.5) * height / far - picw * 0.625;
-      return { width, height, radius, perspective, seg, picw, segtop: top, segh: bottom - top, pictop: pictop - top, labelLimit: phone ? 18 : 42, cutoff: visibleLimit(radius, perspective, width / 2) };
+      const label = phone ? 44 : 78;
+      const reserve = phone ? 230 : Math.min(186, height * 0.3);
+      const panelTop = phone ? Math.max(height * 0.04, 72) : height * 0.035;
+      const panelBottom = height - reserve;
+      const picH = Math.min((panelBottom - panelTop - label) * 0.86, seg * far * (phone ? 0.84 : 0.7) * 1.25, height * 0.52);
+      const picTop = panelTop + Math.max(height * 0.03, (panelBottom - panelTop - picH - label) / 2);
+      const toWall = (screen) => (screen - height / 2) / far;
+      return {
+        width, height, radius, perspective, seg,
+        picw: picH / 1.25 / far,
+        segtop: toWall(panelTop),
+        segh: (panelBottom - panelTop) / far,
+        pictop: (picTop - panelTop) / far,
+        unit: 1 / far,
+        labelLimit: phone ? step * 0.6 : step * 1.3,
+        cutoff: visibleLimit(radius, perspective, width / 2),
+      };
     }
 
     function visibleLimit(radius, perspective, half) {
@@ -206,6 +217,7 @@
       wall.style.setProperty('--segtop', g.segtop.toFixed(1) + 'px');
       wall.style.setProperty('--picw', g.picw.toFixed(1) + 'px');
       wall.style.setProperty('--pictop', g.pictop.toFixed(1) + 'px');
+      wall.style.setProperty('--unit', g.unit.toFixed(4));
       render();
     }
 
