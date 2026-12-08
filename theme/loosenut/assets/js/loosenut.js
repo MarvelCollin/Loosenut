@@ -6,6 +6,7 @@
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   const fitHero = window.matchMedia('(min-width: 901px) and (min-height: 560px)');
   const wideCaption = window.matchMedia('(min-width: 901px)');
+  const roomy = window.matchMedia('(min-height: 500px)');
   const inEditor = document.body.classList.contains('elementor-editor-active') || window.location.search.includes('elementor-preview');
   const motion = root.classList.contains('ln-motion') && !reduce.matches && !!gsap && !!ScrollTrigger && !inEditor;
 
@@ -158,7 +159,7 @@
       view = 'list';
       switchWrap.hidden = true;
     }
-    root.classList.toggle('ln-list', view === 'list');
+    root.classList.toggle('ln-list', view === 'list' || !roomy.matches);
 
     const track = document.createElement('div');
     track.className = 'ln-wall__track';
@@ -478,14 +479,16 @@
       if (chosen) {
         try { localStorage.setItem('ln-view', next); } catch (e) { root.dataset.lnView = next; }
       }
-      root.classList.toggle('ln-list', next === 'list');
+      const walled = next === 'wall' && canWall && roomy.matches;
+      root.classList.toggle('ln-list', !walled);
+      controls.hidden = !roomy.matches;
       controls.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === next)));
-      if (next === 'wall' && canWall) enterWall(); else leaveWall();
+      if (walled) enterWall(); else leaveWall();
       if (next === 'list' && motion && chosen) {
         gsap.fromTo(panels, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out', stagger: 0.05, clearProps: 'transform,opacity' });
       }
       if (chosen) {
-        const top = next === 'wall' && canWall
+        const top = walled
           ? pin.getBoundingClientRect().top + window.scrollY - heroTop()
           : stage.getBoundingClientRect().top + window.scrollY - (header ? header.offsetHeight : 0);
         if (Math.abs(window.scrollY - top) > 4) window.scrollTo(0, Math.max(0, top));
@@ -493,6 +496,7 @@
     }
     if (ScrollTrigger) ScrollTrigger.addEventListener('refreshInit', () => { if (pin.classList.contains('is-3d')) placePin(); });
     controls.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.view !== view) setView(b.dataset.view, true); }));
+    roomy.addEventListener('change', () => setView(view));
 
     let resizeTimer = 0;
     window.addEventListener('resize', () => {
@@ -505,7 +509,7 @@
 
     setView(view);
 
-    if (view === 'wall' && canWall && root.classList.contains('ln-booting')) {
+    if (view === 'wall' && canWall && roomy.matches && root.classList.contains('ln-booting')) {
       state.free = true;
       state.angle = -step * 2.5;
       render();
