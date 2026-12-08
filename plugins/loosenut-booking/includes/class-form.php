@@ -137,14 +137,14 @@ final class LN_Booking_Form
 
             <fieldset class="ln-book__group ln-book__times">
                 <legend>Drop-off time</legend>
-                <p class="ln-book__hint ln-book__hint--lead">Two repair stands, so two bikes per half hour.</p>
+                <p class="ln-book__hint ln-book__hint--lead"><?php echo LN_Booking_Schedule::stands() === 1 ? 'One repair stand, so one bike per half hour.' : esc_html(LN_Booking_Schedule::stands() . ' repair stands, so ' . LN_Booking_Schedule::stands() . ' bikes per half hour.'); ?></p>
                 <p class="ln-book__error" data-ln-error="slot" role="alert" hidden></p>
                 <?php foreach ($days as $date => $slots) : ?>
                     <div class="ln-book__slots" data-day="<?php echo esc_attr($date); ?>">
                         <p class="ln-book__slots-day"><?php echo esc_html(wp_date('l j F', strtotime($date . ' 12:00'))); ?></p>
                         <?php foreach ($slots as $slot) :
                             $key = LN_Booking_Schedule::key($slot);
-                            $free = LN_Booking_Schedule::STANDS - ($taken[$key] ?? 0); ?>
+                            $free = LN_Booking_Schedule::stands() - ($taken[$key] ?? 0); ?>
                             <label class="ln-book__slot<?php echo $free < 1 ? ' is-full' : ''; ?>">
                                 <input type="radio" name="ln_slot" value="<?php echo esc_attr($key); ?>" <?php disabled($free < 1); ?>>
                                 <span class="ln-book__time"><?php echo esc_html(wp_date('g:i a', $slot->getTimestamp())); ?></span>

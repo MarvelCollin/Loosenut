@@ -4,7 +4,7 @@ defined('ABSPATH') || exit;
 
 final class LN_Booking_Schedule
 {
-    public const STANDS = 2;
+    public const DEFAULT_STANDS = 2;
     public const LEAD_MINUTES = 120;
     public const DAYS_AHEAD = 12;
     public const SLOT_MINUTES = 30;
@@ -25,6 +25,11 @@ final class LN_Booking_Schedule
     public static function now(): DateTimeImmutable
     {
         return new DateTimeImmutable('now', self::timezone());
+    }
+
+    public static function stands(): int
+    {
+        return max(1, min(6, (int) get_option('ln_booking_stands', self::DEFAULT_STANDS)));
     }
 
     public static function closed_dates(): array

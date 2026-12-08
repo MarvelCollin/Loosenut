@@ -105,7 +105,7 @@ final class LN_Booking_Cart
         $replaced = self::same_booking($product_id, $bike);
         $held = self::in_cart($key) - count(array_keys($replaced, $key, true));
         if (LN_Booking_Store::free_stands($slot) - $held < 1) {
-            return self::refuse('Sorry, both repair stands were just taken for ' . LN_Booking_Schedule::label($slot) . '. Please pick another time.', $product_id);
+            return self::refuse('Sorry, every repair stand was just taken for ' . LN_Booking_Schedule::label($slot) . '. Please pick another time.', $product_id);
         }
         foreach (array_keys($replaced) as $cart_key) {
             WC()->cart->remove_cart_item($cart_key);

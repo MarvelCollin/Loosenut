@@ -52,7 +52,7 @@ final class LN_Booking_Store
     public static function free_stands(DateTimeImmutable $slot): int
     {
         $taken = self::taken($slot, $slot);
-        return LN_Booking_Schedule::STANDS - ($taken[LN_Booking_Schedule::key($slot)] ?? 0);
+        return LN_Booking_Schedule::stands() - ($taken[LN_Booking_Schedule::key($slot)] ?? 0);
     }
 
     public static function record(int $order_id, int $item_id, int $product_id, DateTimeImmutable $slot, string $bike, string $payment): void
