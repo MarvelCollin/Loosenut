@@ -204,6 +204,7 @@ final class LN_Booking_Cart
 
     public static function recheck(array $data, WP_Error $errors): void
     {
+        LN_Booking_Store::lock();
         $wanted = [];
         foreach (WC()->cart->get_cart() as $item) {
             if (!empty($item['ln_slot'])) {
@@ -249,6 +250,7 @@ final class LN_Booking_Cart
                 $recorded = true;
             }
         }
+        LN_Booking_Store::unlock();
         if ($recorded) {
             do_action('cache_enabler_clear_site_cache');
         }

@@ -73,7 +73,25 @@ final class LN_Booking_Store
     public static function set_status_for_order(int $order_id, string $status): void
     {
         global $wpdb;
-        $wpdb->update(self::table(), ['status' => $status], ['order_id' => $order_id]);
+        $wpdb->query($wpdb->prepare('UPDATE ' . self::table() . " SET status = %s WHERE order_id = %d AND status <> 'withdrawn'", $status, $order_id));
+    }
+
+    public static function withdraw(int $id): bool
+    {
+        global $wpdb;
+        return (bool) $wpdb->update(self::table(), ['status' => 'withdrawn'], ['id' => $id, 'status' => 'confirmed']);
+    }
+
+    public static function lock(): bool
+    {
+        global $wpdb;
+        return (bool) $wpdb->get_var("SELECT GET_LOCK('ln_booking_slots', 5)");
+    }
+
+    public static function unlock(): void
+    {
+        global $wpdb;
+        $wpdb->query("SELECT RELEASE_LOCK('ln_booking_slots')");
     }
 
     public static function for_order(int $order_id): array
@@ -91,23 +109,17 @@ final class LN_Booking_Store
         return $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . self::table() . ' WHERE id = %d', $id)) ?: null;
     }
 
-    public static function set_status(int $id, string $status): void
-    {
-        global $wpdb;
-        $wpdb->update(self::table(), ['status' => $status], ['id' => $id]);
-    }
-
     public static function move_if_free(int $id, DateTimeImmutable $slot): bool
     {
         global $wpdb;
-        if (!$wpdb->get_var("SELECT GET_LOCK('ln_booking_slots', 5)")) {
+        if (!self::lock()) {
             return false;
         }
         $moved = false;
         if (self::free_stands($slot) >= 1) {
             $moved = (bool) $wpdb->update(self::table(), ['slot_start' => $slot->format('Y-m-d H:i:s')], ['id' => $id, 'status' => 'confirmed']);
         }
-        $wpdb->query("SELECT RELEASE_LOCK('ln_booking_slots')");
+        self::unlock();
         return $moved;
     }
 

@@ -205,7 +205,7 @@ final class LN_Booking_Schedule
 
     public static function is_offered(DateTimeImmutable $slot): bool
     {
-        foreach (self::slots_for_day($slot->setTime(0, 0)) as $offered) {
+        foreach (self::open_days()[$slot->format('Y-m-d')] ?? [] as $offered) {
             if ($offered == $slot) {
                 return true;
             }

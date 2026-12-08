@@ -34,7 +34,7 @@ final class LN_Booking_Admin
         if (!$order) {
             return '';
         }
-        if ($row->status === 'cancelled') {
+        if ($row->status !== 'confirmed') {
             return 'Nothing due';
         }
         $item = $order->get_item((int) $row->item_id);
@@ -74,7 +74,7 @@ final class LN_Booking_Admin
         }
         $per_slot = [];
         foreach ($rows as $row) {
-            if ($row->status !== 'cancelled') {
+            if ($row->status === 'confirmed') {
                 $per_slot[$row->slot_start] = ($per_slot[$row->slot_start] ?? 0) + 1;
             }
         }
@@ -84,13 +84,13 @@ final class LN_Booking_Admin
             $this_day = $slot->format('Y-m-d');
             if ($this_day !== $day) {
                 $day = $this_day;
-                $count = count(array_filter($rows, fn($r) => strpos($r->slot_start, $this_day) === 0 && $r->status !== 'cancelled'));
+                $count = count(array_filter($rows, fn($r) => strpos($r->slot_start, $this_day) === 0 && $r->status === 'confirmed'));
                 echo '<tr class="ln-adm-day"><th colspan="8">' . esc_html(wp_date('l j F', $slot->getTimestamp())) . '<span class="ln-adm-count">' . (int) $count . ' bike' . ($count === 1 ? '' : 's') . '</span></th></tr>';
             }
             $order = wc_get_order((int) $row->order_id) ?: null;
             $product = wc_get_product((int) $row->product_id);
             $full = ($per_slot[$row->slot_start] ?? 0) >= LN_Booking_Schedule::stands();
-            $cancelled = $row->status === 'cancelled';
+            $cancelled = $row->status !== 'confirmed';
             printf(
                 '<tr><td>%s%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td><span class="ln-adm-status%s">%s</span></td><td><a href="%s">Open #%d</a></td></tr>',
                 esc_html(wp_date('g:i a', $slot->getTimestamp())),
@@ -101,7 +101,7 @@ final class LN_Booking_Admin
                 esc_html($row->bike),
                 esc_html(self::payment($row, $order)),
                 $cancelled ? ' is-cancelled' : '',
-                esc_html(ucfirst($row->status)),
+                esc_html($row->status === 'withdrawn' ? 'Cancelled by customer' : ucfirst($row->status)),
                 esc_url($order ? $order->get_edit_order_url() : '#'),
                 (int) $row->order_id
             );

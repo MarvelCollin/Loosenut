@@ -99,10 +99,10 @@ final class LN_Booking_Manage
         foreach ($rows as $row) {
             $slot = self::slot_of($row);
             $bike = $row->bike !== '' ? ', ' . $row->bike : '';
-            $out .= '<article class="ln-manage__item' . ($row->status === 'cancelled' ? ' is-cancelled' : '') . '">';
+            $out .= '<article class="ln-manage__item' . ($row->status !== 'confirmed' ? ' is-cancelled' : '') . '">';
             $out .= '<p class="ln-manage__when">' . esc_html(LN_Booking_Schedule::label($slot)) . '</p>';
             $out .= '<p class="ln-manage__what">' . esc_html(self::item_name($order, $row) . $bike) . '</p>';
-            if ($row->status === 'cancelled') {
+            if ($row->status !== 'confirmed') {
                 $out .= '<p class="ln-manage__state">Cancelled</p></article>';
                 continue;
             }
@@ -177,6 +177,7 @@ final class LN_Booking_Manage
         $item = $order->get_item((int) $row->item_id);
         if ($item) {
             $item->update_meta_data('_ln_slot', LN_Booking_Schedule::key($slot));
+            $item->update_meta_data('Drop-off', LN_Booking_Schedule::label($slot));
             $item->save();
         }
         $line = sprintf('Customer moved %s from %s to %s online.', $job, LN_Booking_Schedule::label($from), LN_Booking_Schedule::label($slot));
@@ -193,7 +194,9 @@ final class LN_Booking_Manage
 
     private static function cancel(WC_Order $order, object $row, DateTimeImmutable $from, string $job): void
     {
-        LN_Booking_Store::set_status((int) $row->id, 'cancelled');
+        if (!LN_Booking_Store::withdraw((int) $row->id)) {
+            return;
+        }
         $online = !in_array($order->get_payment_method(), self::OFFLINE, true) && $order->is_paid();
         $line = sprintf('Customer cancelled %s on %s online.', $job, LN_Booking_Schedule::label($from)) . ($online ? ' Refund what they paid.' : '');
         $left = array_filter(LN_Booking_Store::for_order($order->get_id()), fn($r) => $r->status === 'confirmed');

@@ -28,7 +28,7 @@ final class LN_Booking_Notify
     public static function bookings(WC_Order $order): array
     {
         $out = [];
-        $cancelled = array_map('intval', array_column(array_filter(LN_Booking_Store::for_order($order->get_id()), fn($row) => $row->status === 'cancelled'), 'item_id'));
+        $cancelled = array_map('intval', array_column(array_filter(LN_Booking_Store::for_order($order->get_id()), fn($row) => $row->status !== 'confirmed'), 'item_id'));
         foreach ($order->get_items() as $item_id => $item) {
             if (in_array((int) $item_id, $cancelled, true)) {
                 continue;
@@ -36,7 +36,7 @@ final class LN_Booking_Notify
             $key = $item->get_meta('_ln_slot');
             $slot = $key ? LN_Booking_Schedule::parse($key) : null;
             if ($slot) {
-                $out[] = ['slot' => $slot, 'label' => LN_Booking_Schedule::label($slot), 'job' => $item->get_name(), 'bike' => (string) $item->get_meta('Bike')];
+                $out[] = ['item' => (int) $item_id, 'slot' => $slot, 'label' => LN_Booking_Schedule::label($slot), 'job' => $item->get_name(), 'bike' => (string) $item->get_meta('Bike')];
             }
         }
         usort($out, fn($a, $b) => $a['slot'] <=> $b['slot']);
@@ -96,7 +96,7 @@ final class LN_Booking_Notify
             $start = $booking['slot']->setTimezone(new DateTimeZone('UTC'));
             $end = $start->modify('+' . LN_Booking_Schedule::SLOT_MINUTES . ' minutes');
             $lines[] = 'BEGIN:VEVENT';
-            $lines[] = 'UID:ln-' . $order->get_id() . '-' . $i . '@' . wp_parse_url(home_url(), PHP_URL_HOST);
+            $lines[] = 'UID:ln-' . $order->get_id() . '-' . $booking['item'] . '@' . wp_parse_url(home_url(), PHP_URL_HOST);
             $lines[] = 'DTSTAMP:' . gmdate('Ymd\THis\Z');
             $lines[] = 'DTSTART:' . $start->format('Ymd\THis\Z');
             $lines[] = 'DTEND:' . $end->format('Ymd\THis\Z');
@@ -146,7 +146,7 @@ final class LN_Booking_Notify
             foreach ($bookings as $booking) {
                 echo $booking['label'] . ': ' . $booking['job'] . ($booking['bike'] ? ', ' . $booking['bike'] : '') . "\n";
             }
-            echo "\n" . implode("\n", array_map(fn($s) => '- ' . $s, $steps)) . "\n\nMove or cancel: " . L\n_Booking_Manage::url($order) . "\nAdd it to your calendar: " . self::calendar_url($order) . "\n\n";
+            echo "\n" . implode("\n", array_map(fn($s) => '- ' . $s, $steps)) . "\n\nMove or cancel: " . LN_Booking_Manage::url($order) . "\nAdd it to your calendar: " . self::calendar_url($order) . "\n\n";
             return;
         }
         echo '<div style="margin:0 0 24px;padding:18px 20px;background:#dcf23a;color:#121310">';
