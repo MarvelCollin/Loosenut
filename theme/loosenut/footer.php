@@ -21,7 +21,7 @@
             <?php wp_nav_menu(['theme_location' => 'footer', 'container' => false, 'menu_class' => 'ln-foot__links', 'depth' => 1, 'fallback_cb' => false]); ?>
         </nav>
     </div>
-    <p class="ln-foot__small">Loosenut Bike Clinic is a fictional business on a portfolio demo site; its people, address, prices and reviews are sample content. Photographs and posters are open-licence pictures from Wikimedia Commons, <a href="<?php echo esc_url(home_url('/credits/')); ?>">credited here</a>.</p>
+    <p class="ln-foot__small">Loosenut Bike Clinic is a fictional business on a portfolio demo site; its people, address, prices and reviews are sample content. Photographs and posters are open-license pictures from Wikimedia Commons, <a href="<?php echo esc_url(home_url('/credits/')); ?>">credited here</a>.</p>
     <p class="ln-foot__mark" aria-hidden="true">Loosenut</p>
 </footer>
 <canvas class="ln-trail" aria-hidden="true"></canvas>
