@@ -17,7 +17,7 @@ foreach ($services as $slug => $s) {
     $product->set_sku($s['sku']);
     $product->set_regular_price((string) $s['price']);
     $product->set_virtual(true);
-    $product->set_sold_individually(false);
+    $product->set_sold_individually(true);
     $product->set_tax_status('none');
     $product->set_short_description($s['short']);
     $product->set_description($s['lede']);
