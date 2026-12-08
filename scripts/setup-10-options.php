@@ -142,7 +142,7 @@ foreach ($options as $key => $value) {
     update_option($key, $value);
 }
 
-$rm_modules = ['link-counter', 'analytics', 'seo-analysis', 'sitemap', 'rich-snippet', 'woocommerce', 'local-seo', 'image-seo', 'redirections', '404-monitor'];
+$rm_modules = ['link-counter', 'analytics', 'seo-analysis', 'sitemap', 'rich-snippet', 'woocommerce', 'local-seo', 'image-seo'];
 update_option('rank_math_modules', $rm_modules);
 update_option('rank_math_wizard_completed', true);
 update_option('rank_math_registration_skip', true);
