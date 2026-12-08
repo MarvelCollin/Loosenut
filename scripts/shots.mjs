@@ -1,8 +1,4 @@
-import { pathToFileURL } from 'node:url';
-import { join } from 'node:path';
-
-const lib = process.env.SHOTS_LIB || '.';
-const { Browser, sleep } = await import(pathToFileURL(join(lib, 'scripts/lib/cdp.mjs')).href);
+import { Browser, sleep } from './lib/cdp.mjs';
 
 const base = process.env.WP_URL || 'http://localhost:8095';
 const out = new URL('../docs/shots/', import.meta.url);

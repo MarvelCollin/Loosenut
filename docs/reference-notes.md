@@ -1,6 +1,6 @@
 # Reference notes: shutabug.com (home page only)
 
-Studied on 8 December 2026 in Brave through chrome-devtools, home page only, at 1463px wide and at 390px (phone emulation). No other pages were opened.
+Studied on 8 December 2026 in Brave with Chrome DevTools, home page only, at 1463px wide and at 390px (phone emulation). No other pages were opened.
 
 ## What the page is
 
