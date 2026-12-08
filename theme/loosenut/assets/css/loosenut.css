@@ -30,6 +30,7 @@ body.ln{
   -webkit-font-smoothing:antialiased;
   text-rendering:optimizeLegibility;
 }
+html{scrollbar-gutter:stable}
 .ln,.ln .ln-dark{--ln-bg:var(--ln-ground);--ln-fg:var(--ln-ink);--ln-dim:var(--ln-dim-dark);--ln-step:#22231d;--ln-step-2:#30312a;--ln-accent:var(--ln-hivis);--ln-on-accent:var(--ln-ground);--ln-field:#1b1c17;--ln-field-edge:#3a3b33;--ln-alert:#ffb4a2}
 .ln .ln-light{--ln-bg:var(--ln-wallc);--ln-fg:var(--ln-ground);--ln-dim:#5a594f;--ln-step:#d7d5ce;--ln-step-2:#cac8c0;--ln-accent:var(--ln-ground);--ln-on-accent:var(--ln-ink);--ln-field:#f4f1ea;--ln-field-edge:#c7c1b2;--ln-alert:#9c2b12}
 .ln .ln-hivis-field{--ln-bg:var(--ln-hivis);--ln-fg:var(--ln-ground);--ln-dim:#3c4410;--ln-step:#cfe532;--ln-accent:var(--ln-ground);--ln-on-accent:var(--ln-hivis)}

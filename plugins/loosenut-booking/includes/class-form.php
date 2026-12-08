@@ -22,7 +22,20 @@ final class LN_Booking_Form
         add_action('wp_enqueue_scripts', function () {
             wp_register_style('ln-booking', LN_BOOKING_URL . 'assets/booking.css', [], (string) filemtime(__DIR__ . '/../assets/booking.css'));
             wp_register_script('ln-booking', LN_BOOKING_URL . 'assets/booking.js', [], (string) filemtime(__DIR__ . '/../assets/booking.js'), ['strategy' => 'defer', 'in_footer' => true]);
+            if (self::page_has_form()) {
+                wp_enqueue_style('ln-booking');
+            }
         });
+    }
+
+    private static function page_has_form(): bool
+    {
+        $id = is_singular() ? get_queried_object_id() : 0;
+        if (!$id) {
+            return false;
+        }
+        $source = get_post_field('post_content', $id) . get_post_meta($id, '_elementor_data', true);
+        return strpos($source, '[ln_booking') !== false || strpos($source, '[ln_manage_booking') !== false;
     }
 
     public static function services(): array
@@ -134,7 +147,7 @@ final class LN_Booking_Form
                 <p class="ln-book__hint ln-book__hint--lead"><?php echo LN_Booking_Schedule::stands() === 1 ? 'One repair stand, so one bike per half hour.' : esc_html(LN_Booking_Schedule::stands() . ' repair stands, so ' . LN_Booking_Schedule::stands() . ' bikes per half hour.'); ?></p>
                 <p class="ln-book__error" data-ln-error="slot" role="alert" hidden></p>
                 <?php foreach ($days as $date => $slots) : ?>
-                    <div class="ln-book__slots" data-day="<?php echo esc_attr($date); ?>">
+                    <div class="ln-book__slots<?php echo $date === $selected ? ' is-selected' : ''; ?>" data-day="<?php echo esc_attr($date); ?>">
                         <p class="ln-book__slots-day"><?php echo esc_html(wp_date('l j F', strtotime($date . ' 12:00'))); ?></p>
                         <?php foreach ($slots as $slot) :
                             $key = LN_Booking_Schedule::key($slot);
