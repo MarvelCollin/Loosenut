@@ -58,7 +58,7 @@ $ticket = <<<HTML
 <dt>In</dt><dd>You book a half-hour slot and wheel the bike in. We hang a ticket like this one on the bars and you tell us what it is doing.</dd>
 <dt>Look</dt><dd>It goes on a stand the same morning. Every job starts with a check of the whole bike, so nothing gets fixed on its own.</dd>
 <dt>Call</dt><dd>If it needs parts or work over \$20 that you did not book, we call first. No call, no extra charge.</dd>
-<dt>Out</dt><dd>We text when it is ready, most often the same day. You pay the balance when you collect it.</dd>
+<dt>Out</dt><dd>We text when it is ready, most often the same day. You pay at the counter when you collect it.</dd>
 </dl>
 <p class="ln-ticket__stub"><span>Pick-up</span><span>412 G Street</span></p>
 </div>
@@ -66,8 +66,8 @@ HTML;
 
 $reviews = [
     ['My commuter had a click I had lived with for a year. Rosa found a loose chainring bolt in about two minutes and the tune was done before lunch.', 'Maya, Central Davis'],
-    ['Booked a 9:30 drop-off on my phone, paid the deposit, and they texted at three. No guessing about when it would be ready.', 'Tom, El Macero'],
-    ['Third goathead flat in a week. They pulled two more thorns out of the tyre and talked me into thorn-resistant tubes. Not a flat since.', 'Priya, Woodland'],
+    ['Booked a 9:30 drop-off on my phone in a minute, and they texted at three. No guessing about when it would be ready.', 'Tom, El Macero'],
+    ['Third goathead flat in a week. They pulled two more thorns out of the tire and talked me into thorn-resistant tubes. Not a flat since.', 'Priya, Woodland'],
     ['Dev rebuilt the back wheel on my e-cargo bike and showed me the spoke tension readings before and after.', 'Luis, UC Davis'],
 ];
 $quotes = [];
@@ -77,9 +77,9 @@ foreach ($reviews as [$quote, $who]) {
 
 $faq_short = [
     ['Do I have to book?', 'Booking gets you a stand at a set time and the bike back the same day in most cases. Walk-ins are welcome for flats and small jobs if a stand is free.'],
-    ['What does the deposit cover?', 'It holds your slot and comes off the final bill. Move or cancel up to 24 hours before and you get it back in full.'],
+    ['Do I pay when I book?', 'No. Booking holds a stand for free. You pay at the counter when you collect the bike, and you can move or cancel up to 24 hours before.'],
     ['What if it needs parts?', 'We charge parts at the shop price and call before fitting anything over $20 that you did not book.'],
-    ['How do I pay?', 'Online by card, Apple Pay, Google Pay or PayPal when you book, or at the counter when you drop off.'],
+    ['How do I pay?', 'At the counter when you collect the bike, by card, Apple Pay, Google Pay or cash.'],
     ['Do you work on e-bikes?', 'Yes: Bosch, Shimano Steps, Brose and Bafang systems, with a battery health report on every e-bike service.'],
 ];
 
@@ -103,7 +103,7 @@ $home = [
     ln_section('ln-prices', [
         ln_con('ln-head', [
             ln_heading('What a job costs', 'h2'),
-            ln_text('<p>Labour prices for the jobs we do every day. Parts are extra, at the shop price, and we call before fitting anything over $20.</p>', 'ln-intro'),
+            ln_text('<p>Labor prices for the jobs we do every day. Parts are extra, at the shop price, and we call before fitting anything over $20.</p>', 'ln-intro'),
         ]),
         $rows(),
         ln_button('Full price list, small jobs included', '/pricing/', 'ln-more'),
@@ -133,7 +133,7 @@ $home = [
     ln_section('ln-areasec', [
         ln_con('ln-split', [
             ln_con('ln-stack', [
-                ln_heading('Pickup round Davis', 'h2'),
+                ln_heading('Pickup around Davis', 'h2'),
                 ln_text('<p>No car, or no time? Our van collects bikes on Tuesday and Thursday afternoons and brings them back when they are done. Type your ZIP code to see if we come to you and what it costs.</p>'),
                 ln_short('[ln_area_check]'),
             ]),
@@ -182,7 +182,7 @@ $home = [
 
 $home_id = ln_save_page('home', 'Home', $home, [
     'title' => 'Bike repair in Davis, CA, booked online · Loosenut Bike Clinic',
-    'description' => 'Tune-ups, overhauls, wheel truing, brake and e-bike service at 412 G Street, Davis. Book a half-hour drop-off slot online and pay a deposit or the full price.',
+    'description' => 'Tune-ups, overhauls, wheel truing, brake and e-bike service at 412 G Street, Davis. Book a half-hour drop-off slot online and pay when you collect.',
     'keyword' => 'bike repair Davis',
 ]);
 
@@ -190,7 +190,7 @@ $hub_blocks = [
     ln_con('ln-page ln-dark', [
         ln_con('ln-head', [
             ln_heading('Services', 'h1', 'ln-hero__title'),
-            ln_text('<p>Seven jobs cover nearly everything that comes through the door. Each one has a fixed labour price, a time you can plan around and a drop-off slot you can book online.</p>', 'ln-intro'),
+            ln_text('<p>Seven jobs cover nearly everything that comes through the door. Each one has a fixed labor price, a time you can plan around and a drop-off slot you can book online.</p>', 'ln-intro'),
         ]),
         $rows(),
     ], ['html_tag' => 'section']),
@@ -210,7 +210,7 @@ foreach ($services as $slug => $s) {
 }
 $hub_id = ln_save_page('services', 'Services', $hub_blocks, [
     'title' => 'Bike repair services and prices in Davis · Loosenut Bike Clinic',
-    'description' => 'Safety check and tune, full overhaul, wheel truing, flat fixes, brake, drivetrain and e-bike service in Davis, CA, each with a fixed labour price and online booking.',
+    'description' => 'Safety check and tune, full overhaul, wheel truing, flat fixes, brake, drivetrain and e-bike service in Davis, CA, each with a fixed labor price and online booking.',
     'keyword' => 'bike service Davis',
 ]);
 
@@ -223,7 +223,7 @@ foreach ($services as $slug => $s) {
                 ln_heading($s['name'], 'h1', 'ln-hero__title'),
                 ln_text('<p>' . $s['lede'] . '</p>', 'ln-intro'),
                 ln_heading(($slug === 'wheel-true-build' ? 'From ' : '') . $money($s['price']), 'p', 'ln-price-big'),
-                ln_text('<p>' . $s['time'] . '. ' . ($s['deposit'] > 0 ? 'Book with a ' . $money($s['deposit']) . ' deposit or pay in full.' : 'Pay online when you book or at the counter.') . '</p>'),
+                ln_text('<p>' . $s['time'] . '. ' . 'Book online, pay at the counter when you collect.' . '</p>'),
                 ln_button('Book a drop-off', '#book', 'ln-btn'),
             ]),
             ln_image(ln_media($s['image']), 'ln-figure ln-reveal ln-tall', 'large'),
@@ -266,7 +266,7 @@ foreach ($services as $slug => $s) {
 }
 
 $small = [
-    ['Inner tube fitted, your tube', '$12'], ['Tyre fitted', '$15 a wheel'], ['Tubeless sealant top-up', '$15 a wheel'],
+    ['Inner tube fitted, your tube', '$12'], ['Tire fitted', '$15 a wheel'], ['Tubeless sealant top-up', '$15 a wheel'],
     ['Tubeless conversion', '$30 a wheel'], ['Chain fitted', '$15'], ['Gear or brake cable fitted', '$18 each'],
     ['Brake pads fitted', '$15 a wheel'], ['Hydraulic brake bleed', '$30 a brake'], ['Derailleur hanger aligned', '$15'],
     ['Bottom bracket fitted', '$30'], ['Headset fitted', '$35'], ['Spoke replaced', '$20 plus the spoke'],
@@ -284,7 +284,7 @@ ln_save_page('pricing', 'Prices', [
     ln_con('ln-page ln-dark', [
         ln_con('ln-head', [
             ln_heading('Prices', 'h1', 'ln-hero__title'),
-            ln_text('<p>Labour prices in US dollars. Parts are extra at the shop price, and we call before fitting anything over $20 that you did not book. No tax is added to labour.</p>', 'ln-intro'),
+            ln_text('<p>Labor prices in US dollars. Parts are extra at the shop price, and we call before fitting anything over $20 that you did not book. No tax is added to labor.</p>', 'ln-intro'),
         ]),
         $rows(),
     ], ['html_tag' => 'section']),
@@ -307,7 +307,7 @@ ln_save_page('pricing', 'Prices', [
     ], 'ln-dark'),
 ], [
     'title' => 'Bike repair prices in Davis, CA · Loosenut Bike Clinic',
-    'description' => 'Labour prices for tune-ups, overhauls, flats, brakes, wheels and e-bikes, plus small jobs from $12 and pickup and delivery round Davis.',
+    'description' => 'Labor prices for tune-ups, overhauls, flats, brakes, wheels and e-bikes, plus small jobs from $12 and pickup and delivery around Davis.',
     'keyword' => 'bike repair prices Davis',
 ]);
 
@@ -316,7 +316,7 @@ ln_save_page('book', 'Book a drop-off', [
         ln_con('ln-book-sec', [
             ln_con('ln-stack ln-sticky', [
                 ln_heading('Book a drop-off', 'h1', 'ln-hero__title'),
-                ln_text('<p>Choose the job, a day and a half-hour slot. You pay a deposit or the full price at checkout, online or at the counter.</p><p>412 G Street, Davis. Free to move or cancel up to 24 hours before. <a href="/booking-terms/">Booking terms</a>.</p>'),
+                ln_text('<p>Choose the job, a day and a half-hour slot. Nothing to pay online: you pay at the counter when you collect the bike.</p><p>412 G Street, Davis. Free to move or cancel up to 24 hours before. <a href="/booking-terms/">Booking terms</a>.</p>'),
                 ln_short('[ln_hours]'),
             ]),
             ln_short('[ln_booking]'),
@@ -324,7 +324,7 @@ ln_save_page('book', 'Book a drop-off', [
     ], ['html_tag' => 'section']),
 ], [
     'title' => 'Book a bike repair drop-off in Davis · Loosenut Bike Clinic',
-    'description' => 'Book a half-hour drop-off slot for your bike repair at 412 G Street, Davis. Pay a deposit or in full online, or at the counter.',
+    'description' => 'Book a half-hour drop-off slot for your bike repair at 412 G Street, Davis. Free to book, pay at the counter when you collect.',
     'keyword' => 'book bike repair Davis',
 ]);
 
@@ -376,7 +376,7 @@ ln_save_page('faq', 'Questions', [
     ], ['html_tag' => 'section']),
 ], [
     'title' => 'Bike repair questions · Loosenut Bike Clinic, Davis',
-    'description' => 'How booking, deposits, parts, payment, e-bikes and turnaround times work at Loosenut Bike Clinic in Davis, CA.',
+    'description' => 'How booking, parts, payment, e-bikes and turnaround times work at Loosenut Bike Clinic in Davis, CA.',
     'keyword' => 'bike repair questions',
 ]);
 
@@ -391,15 +391,15 @@ ln_save_page('credits', 'Picture credits', [
 ln_save_page('booking-terms', 'Booking terms', [
     ln_con('ln-page ln-dark', [
         ln_heading('Booking terms', 'h1', 'ln-hero__title'),
-        ln_text('<p>These are sample terms for a demo site.</p><h2>Deposits</h2><p>A deposit holds a drop-off slot and comes off the final bill. Move or cancel up to 24 hours before your slot and we refund it in full. Inside 24 hours we keep the deposit, unless you move to another slot that week.</p><h2>Paying</h2><p>Pay the deposit or the full price online when you book, or at the counter when you drop off. The balance is due when you collect the bike.</p><h2>Extra work</h2><p>We call before doing work or fitting parts over $20 that you did not book. If we cannot reach you, we do only the booked job.</p><h2>Collecting</h2><p>We keep finished bikes for seven days. After that we may charge $5 a day for storage.</p>', 'ln-plain'),
+        ln_text('<p>These are sample terms for a demo site.</p><h2>Booking</h2><p>Booking a drop-off slot is free. Move or cancel up to 24 hours before your slot by replying to your confirmation email or calling the shop. If you miss two slots without telling us, we may ask you to pay up front next time.</p><h2>Paying</h2><p>You pay at the counter when you collect the bike, by card, Apple Pay, Google Pay or cash.</p><h2>Extra work</h2><p>We call before doing work or fitting parts over $20 that you did not book. If we cannot reach you, we do only the booked job.</p><h2>Collecting</h2><p>We keep finished bikes for seven days. After that we may charge $5 a day for storage.</p>', 'ln-plain'),
     ], ['html_tag' => 'section']),
-], ['title' => 'Booking terms · Loosenut Bike Clinic', 'description' => 'Deposits, cancellations, payment and collection terms for drop-off bookings.']);
+], ['title' => 'Booking terms · Loosenut Bike Clinic', 'description' => 'Booking, cancellation, payment and collection terms for drop-off bookings.']);
 
 $privacy_id = (int) get_option('wp_page_for_privacy_policy');
 ln_save_page('privacy-policy', 'Privacy', [
     ln_con('ln-page ln-dark', [
         ln_heading('Privacy', 'h1', 'ln-hero__title'),
-        ln_text('<p>This is a sample privacy notice for a demo site.</p><h2>What we keep</h2><p>When you book or send a quote request we keep your name, email, phone number, ZIP code and the details of your bike and the job, so we can do the work and contact you about it.</p><h2>Payments</h2><p>Card and PayPal payments are handled by Stripe and PayPal. We never see or store your card number.</p><h2>Cookies</h2><p>The site sets a basket cookie while you book, and a login cookie if you have an account. There are no advertising or tracking cookies.</p><h2>Your data</h2><p>Write to shop@loosenut.test to see, correct or delete what we hold about you.</p>', 'ln-plain'),
+        ln_text('<p>This is a sample privacy notice for a demo site.</p><h2>What we keep</h2><p>When you book or send a quote request we keep your name, email, phone number, ZIP code and the details of your bike and the job, so we can do the work and contact you about it.</p><h2>Payments</h2><p>You pay at the counter. Card payments go through the card terminal and we never see or store your card number.</p><h2>Cookies</h2><p>The site sets a basket cookie while you book, and a login cookie if you have an account. There are no advertising or tracking cookies.</p><h2>Your data</h2><p>Write to shop@loosenut.test to see, correct or delete what we hold about you.</p>', 'ln-plain'),
     ], ['html_tag' => 'section']),
 ], ['title' => 'Privacy · Loosenut Bike Clinic', 'description' => 'What Loosenut Bike Clinic keeps when you book or ask for a quote, and how to have it removed.']);
 $privacy = get_page_by_path('privacy-policy');

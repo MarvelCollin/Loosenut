@@ -171,7 +171,7 @@ $titles = array_merge(is_array($titles) ? $titles : [], [
     'url'                  => home_url('/'),
     'title_separator'      => '·',
     'homepage_title'       => 'Bike repair in Davis, CA, booked online · Loosenut Bike Clinic',
-    'homepage_description' => 'Tune-ups, overhauls, wheel truing, brake and e-bike service at 412 G Street, Davis. Book a half-hour drop-off slot online and pay a deposit or the full price.',
+    'homepage_description' => 'Tune-ups, overhauls, wheel truing, brake and e-bike service at 412 G Street, Davis. Book a half-hour drop-off slot online and pay when you collect.',
     'pt_page_title'        => '%title% %sep% %sitename%',
     'pt_post_title'        => '%title% %sep% %sitename%',
     'pt_product_robots'    => ['noindex'],
@@ -229,7 +229,7 @@ if ($kit_id) {
             ['_id' => 'accent', 'title' => 'Accent', 'color' => '#DCF23A'],
         ],
         'custom_colors' => [
-            ['_id' => 'ground', 'title' => 'Ground (tyre black)', 'color' => '#121310'],
+            ['_id' => 'ground', 'title' => 'Ground (tire black)', 'color' => '#121310'],
             ['_id' => 'ink', 'title' => 'Ink (chalk)', 'color' => '#F0EFEA'],
             ['_id' => 'wall', 'title' => 'Wall (workshop white)', 'color' => '#E4E2DC'],
             ['_id' => 'hivis', 'title' => 'Hi-vis', 'color' => '#DCF23A'],

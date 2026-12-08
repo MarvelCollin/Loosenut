@@ -17,27 +17,27 @@ if ($sample) {
 
 $posts = [
     'goatheads-why-davis-tyres-go-flat' => [
-        'title' => 'Goatheads: why Davis tyres go flat in summer',
+        'title' => 'Goatheads: why Davis tires go flat in summer',
         'date' => '2026-06-12 09:10:00',
         'image' => 'fixed-flat',
-        'description' => 'Puncture vine thorns cause most summer flats in Davis. How to spot goatheads, which tubes, tyres and sealants stop them, and what to check after a ride.',
+        'description' => 'Puncture vine thorns cause most summer flats in Davis. How to spot goatheads, which tubes, tires and sealants stop them, and what to check after a ride.',
         'keyword' => 'goathead flat tire Davis',
         'body' => <<<HTML
-<p>If you ride in Davis between May and October, you will meet goatheads. They are the seeds of puncture vine, a low weed that grows along dry verges, bike path shoulders and the edges of parking lots all over the valley. Each seed has two or three hard spines, sharp enough to go straight through a tyre and into the tube.</p>
+<p>If you ride in Davis between May and October, you will meet goatheads. They are the seeds of puncture vine, a low weed that grows along dry roadsides, bike path shoulders and the edges of parking lots all over the valley. Each seed has two or three hard spines, sharp enough to go straight through a tire and into the tube.</p>
 <p>Most of the flats we fix in summer are goatheads. Here is what helps.</p>
 <h2>Find the thorn before you fit a new tube</h2>
-<p>A goathead usually stays in the tyre after it makes the hole. Fit a new tube without pulling it out and you will have another flat before you get home. Run your fingers slowly round the inside of the tyre, and look at the outside in good light. Pull out anything that is stuck in, then check again: there is often more than one.</p>
+<p>A goathead usually stays in the tire after it makes the hole. Fit a new tube without pulling it out and you will have another flat before you get home. Run your fingers slowly around the inside of the tire, and look at the outside in good light. Pull out anything that is stuck in, then check again: there is often more than one.</p>
 <h2>Stop the next one</h2>
 <ul>
 <li><strong>Thorn-resistant tubes.</strong> Thicker rubber at the tread side. Heavier and a little slower, but they shrug off most goatheads. About $10 more than a standard tube.</li>
-<li><strong>Sealant.</strong> A liquid inside the tube or tubeless tyre that plugs small holes as they happen. It works well against thorns and needs topping up every few months, because it dries out in the heat.</li>
-<li><strong>Puncture-resistant tyres.</strong> A tyre with a protective belt under the tread. The single best change for a commuter who rides the same route every day.</li>
-<li><strong>Tyre liners.</strong> A plastic strip between tyre and tube. Cheap and effective, but they can rub a hole in the tube if they shift, so we fit them carefully or not at all.</li>
+<li><strong>Sealant.</strong> A liquid inside the tube or tubeless tire that plugs small holes as they happen. It works well against thorns and needs topping up every few months, because it dries out in the heat.</li>
+<li><strong>Puncture-resistant tires.</strong> A tire with a protective belt under the tread. The single best change for a commuter who rides the same route every day.</li>
+<li><strong>Tire liners.</strong> A plastic strip between tire and tube. Cheap and effective, but they can rub a hole in the tube if they shift, so we fit them carefully or not at all.</li>
 </ul>
 <h2>After a ride through the dirt</h2>
-<p>If you had to ride on a gravel shoulder or across a dry field, stop and look at your tyres before you set off again. A goathead that has only just gone in can be flicked out before it reaches the tube. It takes thirty seconds and saves you a walk.</p>
+<p>If you had to ride on a gravel shoulder or across a dry field, stop and look at your tires before you set off again. A goathead that has only just gone in can be flicked out before it reaches the tube. It takes thirty seconds and saves you a walk.</p>
 <h2>When to bring it in</h2>
-<p>If you get more than two flats a month, something else may be going on: a worn tyre, a rim strip that has slipped, or a sharp edge on the rim. Book a flat fix and we will find the cause, not just the hole.</p>
+<p>If you get more than two flats a month, something else may be going on: a worn tire, a rim strip that has slipped, or a sharp edge on the rim. Book a flat fix and we will find the cause, not just the hole.</p>
 HTML,
     ],
     'chain-wear-ten-second-check' => [
