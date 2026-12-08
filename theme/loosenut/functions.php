@@ -29,21 +29,9 @@ add_action('wp_enqueue_scripts', function () {
     wp_enqueue_style('loosenut', $dir . '/css/loosenut.css', ['hello-elementor'], (string) filemtime($path . '/css/loosenut.css'));
 }, 20);
 
-add_action('wp_head', function () {
-    $dir = get_stylesheet_directory_uri() . '/assets';
-    foreach (['/vendor/gsap.min.js', '/vendor/ScrollTrigger.min.js'] as $file) {
-        printf('<link rel="preload" href="%s" as="script">' . "
-", esc_url($dir . $file . '?ver=3.13.0'));
-    }
-}, 2);
-
 add_action('wp_footer', function () {
     $dir = get_stylesheet_directory_uri() . '/assets';
     $path = get_stylesheet_directory() . '/assets';
-    printf('<script src="%s"></script>' . "
-", esc_url($dir . '/vendor/gsap.min.js?ver=3.13.0'));
-    printf('<script src="%s"></script>' . "
-", esc_url($dir . '/vendor/ScrollTrigger.min.js?ver=3.13.0'));
     printf('<script src="%s"></script>' . "
 ", esc_url($dir . '/js/loosenut.js?ver=' . filemtime($path . '/js/loosenut.js')));
 }, 1);

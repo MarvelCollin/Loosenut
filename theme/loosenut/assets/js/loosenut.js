@@ -1,19 +1,17 @@
 (() => {
   const root = document.documentElement;
-  const gsap = window.gsap;
-  const ScrollTrigger = window.ScrollTrigger;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   const fitHero = window.matchMedia('(min-width: 901px) and (min-height: 560px)');
   const wideCaption = window.matchMedia('(min-width: 901px)');
   const roomy = window.matchMedia('(min-height: 500px)');
   const inEditor = document.body.classList.contains('elementor-editor-active') || window.location.search.includes('elementor-preview');
-  const motion = root.classList.contains('ln-motion') && !reduce.matches && !!gsap && !!ScrollTrigger && !inEditor;
+  const motion = root.classList.contains('ln-motion') && !reduce.matches && !inEditor && 'IntersectionObserver' in window;
+  const scrollLinked = 'CSS' in window && CSS.supports('animation-timeline: view()');
+  const expo = 'cubic-bezier(.16,1,.3,1)';
 
   window.lnReady = true;
   if (!motion) root.classList.remove('ln-motion', 'ln-booting');
-  if (gsap && ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
-  if (ScrollTrigger) ScrollTrigger.config({ ignoreMobileResize: true });
 
   const header = document.querySelector('.ln-top');
   const setHeaderHeight = () => {
@@ -22,7 +20,6 @@
   setHeaderHeight();
 
   initMenu();
-  initAccordionAria();
   initArea();
   document.querySelectorAll('.ln-wall').forEach((wall) => initWall(wall));
   if (motion) {
@@ -34,21 +31,74 @@
     document.querySelectorAll('.ln-tag').forEach((tag) => tag.classList.add('is-open'));
   }
   if (root.classList.contains('ln-booting') && !document.querySelector('.ln-wall.is-3d')) finishBoot();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAccordions); else initAccordions();
+
+  function rise(el, distance, duration, delay) {
+    return el.animate([{ opacity: 0, translate: '0 ' + distance + 'px' }, { opacity: 1, translate: '0 0' }], { duration, delay, easing: expo, fill: 'backwards' });
+  }
 
   function finishBoot() {
     try { sessionStorage.setItem('ln-boot', '1'); } catch (e) { root.dataset.lnBoot = '1'; }
-    if (!motion) {
-      root.classList.remove('ln-booting');
-      return;
+    if (motion) {
+      const title = document.querySelector('.ln-hero__intro > .ln-hero__title');
+      if (title) title.animate([{ translate: '0 22px' }, { translate: '0 0' }], { duration: 900, easing: expo });
+      document.querySelectorAll('.ln-hero__intro > :not(.ln-hero__title), .ln-caption, .ln-wallctl').forEach((el, i) => rise(el, 14, 800, 100 + i * 70));
     }
-    const targets = Array.from(document.querySelectorAll('.ln-hero__intro > :not(.ln-hero__title), .ln-caption, .ln-wallctl'));
-    gsap.set(targets, { opacity: 0, y: 14 });
     root.classList.remove('ln-booting');
-    gsap.from('.ln-hero__intro > .ln-hero__title', { y: 22, duration: 0.9, ease: 'expo.out', clearProps: 'transform' });
-    gsap.to(targets, { opacity: 1, y: 0, duration: 0.8, ease: 'expo.out', stagger: 0.07, delay: 0.1, clearProps: 'transform,opacity' });
   }
 
-  function initAccordionAria() {
+  function onEnter(elements, rootMargin, handler) {
+    if (!elements.length) return;
+    const observer = new IntersectionObserver((entries) => {
+      const entering = entries.filter((entry) => entry.isIntersecting).map((entry) => entry.target);
+      if (!entering.length) return;
+      entering.forEach((el) => observer.unobserve(el));
+      entering.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+      handler(entering);
+    }, { rootMargin });
+    elements.forEach((el) => observer.observe(el));
+  }
+
+  function initAccordions() {
+    if (window.elementorFrontend) {
+      fixAccordionAria();
+      return;
+    }
+    document.querySelectorAll('.elementor-accordion').forEach((accordion) => {
+      const items = Array.from(accordion.querySelectorAll('.elementor-accordion-item')).map((item) => ({
+        title: item.querySelector('.elementor-tab-title'),
+        content: item.querySelector('.elementor-tab-content'),
+      })).filter((item) => item.title && item.content);
+      const set = (item, open) => {
+        item.title.classList.toggle('elementor-active', open);
+        item.content.classList.toggle('elementor-active', open);
+        item.title.setAttribute('aria-expanded', String(open));
+      };
+      const toggle = (item) => {
+        const open = !item.title.classList.contains('elementor-active');
+        items.forEach((other) => { if (other !== item) set(other, false); });
+        set(item, open);
+      };
+      items.forEach((item, index) => {
+        set(item, index === 0);
+        item.title.addEventListener('click', () => toggle(item));
+        item.title.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            toggle(item);
+            return;
+          }
+          const move = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+          if (!move) return;
+          event.preventDefault();
+          const next = items[(index + move + items.length) % items.length];
+          (next.title.querySelector('[tabindex]') || next.title).focus();
+        });
+      });
+    });
+  }
+
+  function fixAccordionAria() {
     const titles = document.querySelectorAll('.elementor-accordion .elementor-tab-title');
     if (!titles.length) return;
     const strip = (el) => el.hasAttribute('aria-selected') && el.removeAttribute('aria-selected');
@@ -107,7 +157,6 @@
 
     const items = panels.map((panel) => ({
       panel,
-      shadeEl: panel.appendChild(Object.assign(document.createElement('span'), { className: 'ln-panel__shade' })),
       title: textOf(panel.querySelector('.ln-panel__title')),
       meta: textOf(panel.querySelector('.ln-panel__ticket')),
       link: panel.querySelector('.ln-panel__link a'),
@@ -137,9 +186,17 @@
     const intro = hero.querySelector('.ln-hero__intro');
     const heroTop = () => (header ? header.offsetHeight : 0) - (fitHero.matches || !intro ? 0 : intro.offsetHeight);
     const travel = () => Math.round(window.innerHeight * (finePointer.matches ? 0.28 : 0.16) * (count - 1));
+    const range = { start: 0, travel: 1, top: 0, width: window.innerWidth };
     const placePin = () => {
-      hero.style.top = heroTop() + 'px';
-      pin.style.setProperty('--ln-travel', travel() + 'px');
+      range.top = heroTop();
+      range.travel = Math.max(1, travel());
+      range.width = window.innerWidth;
+      hero.style.top = range.top + 'px';
+      pin.style.setProperty('--ln-travel', range.travel + 'px');
+      measure();
+    };
+    const measure = () => {
+      range.start = pin.getBoundingClientRect().top + window.scrollY - range.top;
     };
 
     const stage = document.createElement('div');
@@ -164,7 +221,7 @@
     const track = document.createElement('div');
     track.className = 'ln-wall__track';
     const step = 360 / count;
-    const state = { angle: 0, offset: 0, scroll: 0, current: -1, geometry: null, trigger: null, ticking: false, free: false, lag: 0, pending: null };
+    const state = { angle: 0, offset: 0, scroll: 0, current: -1, geometry: null, ticking: false, free: false, lag: 0, pending: null, inView: false, observer: null };
 
     function geometry() {
       const width = wall.clientWidth || window.innerWidth;
@@ -172,23 +229,22 @@
       const phone = width < 900;
       const radius = phone ? width * 1.6 : Math.max(width * 0.9, 760);
       const perspective = radius * (phone ? 1.1 : 1.25);
-      const seg = 2 * radius * Math.tan(Math.PI / count) + 2;
       const far = perspective / (perspective + radius);
+      const seg = (2 * radius * Math.tan(Math.PI / count) + 2) * far;
       const label = width < 768 ? 44 : 78;
       const stacked = !wideCaption.matches;
       const reserve = caption && caption.offsetHeight ? height - caption.offsetTop + 16 : (stacked ? 252 : 186);
       const panelTop = stacked ? Math.max(height * 0.04, 72) : height * 0.035;
       const panelBottom = height - reserve;
-      const picH = Math.min((panelBottom - panelTop - label) * 0.86, seg * far * (phone ? 0.84 : 0.7) * 1.25, height * 0.52);
+      const picH = Math.min((panelBottom - panelTop - label) * 0.86, seg * (phone ? 0.84 : 0.7) * 1.25, height * 0.52);
       const picTop = panelTop + Math.max(height * 0.03, (panelBottom - panelTop - picH - label) / 2);
-      const toWall = (screen) => (screen - height / 2) / far;
       return {
         width, height, radius, perspective, seg,
-        picw: picH / 1.25 / far,
-        segtop: toWall(panelTop),
-        segh: (panelBottom - panelTop) / far,
-        pictop: (picTop - panelTop) / far,
-        unit: 1 / far,
+        near: radius * far,
+        picw: picH / 1.25,
+        segtop: panelTop - height / 2,
+        segh: panelBottom - panelTop,
+        pictop: picTop - panelTop,
         labelLimit: phone ? step * 0.6 : step * 1.3,
         cutoff: visibleLimit(radius, perspective, width / 2),
       };
@@ -214,13 +270,15 @@
       const g = geometry();
       state.geometry = g;
       wall.style.setProperty('--p', g.perspective.toFixed(1) + 'px');
-      wall.style.setProperty('--r', g.radius.toFixed(1) + 'px');
+      wall.style.setProperty('--r', g.near.toFixed(1) + 'px');
       wall.style.setProperty('--seg', g.seg.toFixed(1) + 'px');
       wall.style.setProperty('--segh', g.segh.toFixed(1) + 'px');
       wall.style.setProperty('--segtop', g.segtop.toFixed(1) + 'px');
       wall.style.setProperty('--picw', g.picw.toFixed(1) + 'px');
       wall.style.setProperty('--pictop', g.pictop.toFixed(1) + 'px');
-      wall.style.setProperty('--unit', g.unit.toFixed(4));
+      const sizes = Math.ceil(g.picw) + 'px';
+      wall.querySelectorAll('.ln-panel img[srcset]').forEach((img) => { if (img.sizes !== sizes) img.sizes = sizes; });
+      items.forEach((item) => { item.angle = undefined; });
       render();
     }
 
@@ -233,6 +291,7 @@
       if (!g || !wall.classList.contains('is-3d')) return;
       const calm = Math.max(0, 1 - state.lag / (step * 0.5));
       const shown = state.free ? state.angle : state.angle + (dwell(state.angle) - state.angle) * calm;
+      const near = g.near.toFixed(1);
       items.forEach((item, i) => {
         const a = wrap(i * step - shown);
         const abs = Math.abs(a);
@@ -243,11 +302,15 @@
           item.panel.classList.toggle('is-off', !visible);
         }
         if (!visible) return;
-        item.panel.style.transform = 'rotateY(' + a.toFixed(2) + 'deg) translateZ(' + (-g.radius).toFixed(1) + 'px)';
-        const shade = (Math.round(Math.min(0.85, Math.max(0, (abs - 20) / 90)) * 50) / 50).toFixed(2);
+        const angle = a.toFixed(2);
+        if (item.angle !== angle) {
+          item.angle = angle;
+          item.panel.style.transform = 'translateZ(' + near + 'px) rotateY(' + angle + 'deg) translateZ(-' + near + 'px)';
+        }
+        const shade = Math.round(Math.min(0.85, Math.max(0, (abs - 20) / 90)) * 50) / 50;
         if (item.shade !== shade) {
           item.shade = shade;
-          item.shadeEl.style.opacity = shade;
+          item.panel.style.opacity = String(1 - shade);
         }
         const far = abs > g.labelLimit;
         if (item.far !== far) {
@@ -261,14 +324,14 @@
 
     function splitTitle(text) {
       if (!titleEl) return [];
-      titleEl.textContent = '';
       const spoken = document.createElement('span');
       spoken.className = 'elementor-screen-only';
       spoken.textContent = text;
-      titleEl.append(spoken);
+      const fragment = document.createDocumentFragment();
+      fragment.append(spoken);
       const chars = [];
       text.split(' ').forEach((word, index) => {
-        if (index > 0) titleEl.append(' ');
+        if (index > 0) fragment.append(' ');
         const wordEl = document.createElement('span');
         wordEl.className = 'ln-word';
         wordEl.setAttribute('aria-hidden', 'true');
@@ -280,8 +343,9 @@
           wordEl.append(span);
           chars.push(span);
         });
-        titleEl.append(wordEl);
+        fragment.append(wordEl);
       });
+      titleEl.replaceChildren(fragment);
       return chars;
     }
 
@@ -328,16 +392,30 @@
       }
     }
 
+    function readScroll() {
+      const progress = Math.min(1, Math.max(0, (window.scrollY - range.start) / range.travel));
+      state.scroll = progress * step * (count - 1);
+    }
+
+    function settle() {
+      state.lag = 0;
+      render();
+      if (caption) caption.classList.remove('is-spinning');
+      flushCaption();
+      state.ticking = false;
+    }
+
     function tick() {
+      if (state.free || !wall.classList.contains('is-3d')) {
+        state.ticking = false;
+        return;
+      }
+      readScroll();
       const target = state.scroll + state.offset;
       const diff = target - state.angle;
-      if (Math.abs(diff) < 0.02) {
+      if (Math.abs(diff) < 0.02 || !state.inView) {
         state.angle = target;
-        state.lag = 0;
-        render();
-        if (caption) caption.classList.remove('is-spinning');
-        flushCaption();
-        state.ticking = false;
+        settle();
         return;
       }
       const now = performance.now();
@@ -354,7 +432,7 @@
     }
 
     function kick() {
-      if (state.ticking) return;
+      if (state.ticking || state.free || !wall.classList.contains('is-3d')) return;
       state.ticking = true;
       state.last = 0;
       requestAnimationFrame(tick);
@@ -458,23 +536,24 @@
         img.decoding = 'sync';
         if (img.decode) img.decode().catch(() => {});
       });
-      state.trigger = ScrollTrigger.create({
-        trigger: pin,
-        start: () => 'top top+=' + heroTop(),
-        end: () => '+=' + travel(),
-        invalidateOnRefresh: true,
-        onUpdate: (self) => {
-          state.scroll = self.progress * step * (count - 1);
-          kick();
-        },
-      });
+      const box = pin.getBoundingClientRect();
+      state.inView = box.bottom > 0 && box.top < window.innerHeight;
+      state.observer = new IntersectionObserver((entries) => {
+        state.inView = entries[entries.length - 1].isIntersecting;
+        if (state.inView) kick();
+      }, { rootMargin: '120px 0px' });
+      state.observer.observe(pin);
+      readScroll();
+      state.angle = state.scroll + state.offset;
+      render();
     }
 
     function leaveWall() {
-      if (state.trigger) {
-        state.trigger.kill(true);
-        state.trigger = null;
+      if (state.observer) {
+        state.observer.disconnect();
+        state.observer = null;
       }
+      state.inView = false;
       pin.classList.remove('is-3d');
       hero.style.removeProperty('top');
       wall.classList.remove('is-3d');
@@ -488,11 +567,12 @@
         item.panel.style.removeProperty('visibility');
         item.panel.classList.remove('is-off');
         item.panel.style.removeProperty('transform');
-        item.shadeEl.style.removeProperty('opacity');
+        item.panel.style.removeProperty('opacity');
         item.panel.classList.remove('is-current', 'is-far');
         item.visible = undefined;
         item.shade = undefined;
         item.far = undefined;
+        item.angle = undefined;
       });
       clearTimeout(captionTimer);
       state.pending = null;
@@ -501,7 +581,6 @@
       wall.removeAttribute('role');
       wall.removeAttribute('aria-roledescription');
       wall.removeAttribute('aria-label');
-      ScrollTrigger && ScrollTrigger.refresh();
     }
 
     function setView(next, chosen) {
@@ -515,7 +594,7 @@
       controls.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === next)));
       if (walled) enterWall(); else leaveWall();
       if (next === 'list' && motion && chosen) {
-        gsap.fromTo(panels, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out', stagger: 0.05, clearProps: 'transform,opacity' });
+        panels.forEach((panel, i) => rise(panel, 24, 600, i * 50));
       }
       if (chosen) {
         const top = walled
@@ -524,16 +603,28 @@
         if (Math.abs(window.scrollY - top) > 4) window.scrollTo(0, Math.max(0, top));
       }
     }
-    if (ScrollTrigger) ScrollTrigger.addEventListener('refreshInit', () => { if (pin.classList.contains('is-3d')) placePin(); });
     controls.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.view !== view) setView(b.dataset.view, true); }));
     roomy.addEventListener('change', () => setView(view));
+
+    window.addEventListener('scroll', () => { if (state.inView) kick(); }, { passive: true });
+    const refresh = () => {
+      if (!pin.classList.contains('is-3d')) return;
+      placePin();
+      kick();
+    };
+    window.addEventListener('load', refresh);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refresh);
+    window.addEventListener('pageshow', (event) => { if (event.persisted) refresh(); });
 
     let resizeTimer = 0;
     window.addEventListener('resize', () => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
         setHeaderHeight();
-        if (wall.classList.contains('is-3d')) applyGeometry();
+        if (!wall.classList.contains('is-3d')) return;
+        if (window.innerWidth !== range.width || finePointer.matches) placePin(); else measure();
+        applyGeometry();
+        kick();
       }, 150);
     });
 
@@ -541,17 +632,22 @@
 
     if (view === 'wall' && canWall && roomy.matches && root.classList.contains('ln-booting')) {
       state.free = true;
-      state.angle = -step * 2.5;
+      const from = -step * 2.5;
+      state.angle = from;
       render();
-      const proxy = { a: state.angle };
-      gsap.to(proxy, {
-        a: 0,
-        duration: 1.6,
-        ease: 'expo.out',
-        delay: 0.1,
-        onUpdate: () => { state.angle = proxy.a; render(); },
-        onComplete: () => { state.free = false; kick(); },
-      });
+      const begin = performance.now() + 100;
+      const spin = (now) => {
+        const t = Math.min(1, Math.max(0, (now - begin) / 1600));
+        state.angle = t === 1 ? 0 : from * Math.pow(2, -10 * t);
+        render();
+        if (t < 1) {
+          requestAnimationFrame(spin);
+          return;
+        }
+        state.free = false;
+        kick();
+      };
+      requestAnimationFrame(spin);
       setTimeout(finishBoot, 650);
     } else if (root.classList.contains('ln-booting')) {
       finishBoot();
@@ -560,67 +656,76 @@
 
   function initReveals() {
     const sections = document.querySelectorAll('.ln-section, .ln-svc-hero, .ln-page');
+    const parts = [];
+    const images = [];
     sections.forEach((section) => {
-      const parts = Array.from(section.querySelectorAll('.elementor-widget')).filter((el) => !el.closest('.ln-rows, .ln-quotes, .ln-tag, .ln-wall') && !el.classList.contains('ln-hero__title') && !el.classList.contains('ln-reveal') && !el.querySelector('form'));
-      const images = Array.from(section.querySelectorAll('.ln-reveal')).filter((el) => !el.closest('.ln-wall'));
-      parts.forEach((el) => el.classList.add('ln-rise-item'));
-      if (parts.length) {
-        ScrollTrigger.batch(parts, {
-          start: 'top 88%',
-          once: true,
-          onEnter: (batch) => gsap.fromTo(batch, { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.9, ease: 'expo.out', stagger: 0.08, overwrite: 'auto', clearProps: 'transform' }),
-        });
-      }
-      images.forEach((wrapEl) => {
-        const img = wrapEl.querySelector('img');
-        if (!img) return;
-        gsap.fromTo(wrapEl, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: wrapEl, start: 'top 85%', once: true } });
-        gsap.fromTo(img, { scale: 1.14 }, { scale: 1, duration: 1.4, ease: 'expo.out', scrollTrigger: { trigger: wrapEl, start: 'top 85%', once: true } });
+      Array.from(section.querySelectorAll('.elementor-widget')).filter((el) => !el.closest('.ln-rows, .ln-quotes, .ln-tag, .ln-wall') && !el.classList.contains('ln-hero__title') && !el.classList.contains('ln-reveal') && !el.querySelector('form')).forEach((el) => {
+        el.classList.add('ln-rise-item');
+        parts.push(el);
       });
-      section.querySelectorAll('.ln-reveal.ln-drift img').forEach((img) => {
-        gsap.fromTo(img, { yPercent: -6 }, { yPercent: 6, ease: 'none', scrollTrigger: { trigger: img.closest('.ln-reveal'), start: 'top bottom', end: 'bottom top', scrub: true } });
+      section.querySelectorAll('.ln-reveal').forEach((el) => { if (!el.closest('.ln-wall') && el.querySelector('img')) images.push(el); });
+    });
+    onEnter(parts, '0px 0px -12% 0px', (batch) => {
+      batch.forEach((el, i) => {
+        el.style.transitionDelay = (i * 0.08).toFixed(2) + 's';
+        el.classList.add('is-in');
       });
     });
+    onEnter(images, '0px 0px -15% 0px', (batch) => batch.forEach((el) => el.classList.add('is-in')));
 
-    document.querySelectorAll('.ln-rows').forEach((list) => {
-      const rows = Array.from(list.querySelectorAll('.ln-row'));
-      rows.forEach((row) => {
-        const fill = gsap.utils.toArray(row.children);
-        gsap.set(fill, { opacity: 0, y: 14 });
-        row.style.setProperty('--fill', '0');
-      });
-      ScrollTrigger.batch(rows, {
-        start: 'top 90%',
-        once: true,
-        onEnter: (batch) => {
-          batch.forEach((row, i) => {
-            const delay = i * 0.08;
-            gsap.fromTo(row, { '--ln-row-fill': 0 }, { '--ln-row-fill': 1, duration: 0.9, ease: 'expo.out', delay });
-            gsap.to(row.children, { opacity: 1, y: 0, duration: 0.7, ease: 'expo.out', delay: delay + 0.16, stagger: 0.04, clearProps: 'transform' });
-          });
-        },
+    const rows = Array.from(document.querySelectorAll('.ln-rows .ln-row'));
+    onEnter(rows, '0px 0px -10% 0px', (batch) => {
+      batch.forEach((row, i) => {
+        const delay = i * 0.08;
+        row.style.setProperty('--ln-d', delay.toFixed(2) + 's');
+        Array.from(row.children).forEach((child, j) => { child.style.transitionDelay = (delay + 0.16 + j * 0.04).toFixed(2) + 's'; });
+        row.classList.add('is-in');
       });
     });
   }
 
   function initTag() {
-    document.querySelectorAll('.ln-tag').forEach((tag) => {
-      ScrollTrigger.create({ trigger: tag, start: 'top 82%', once: true, onEnter: () => tag.classList.add('is-open') });
-    });
+    onEnter(Array.from(document.querySelectorAll('.ln-tag')), '0px 0px -18% 0px', (batch) => batch.forEach((tag) => tag.classList.add('is-open')));
   }
 
   function initDrift() {
-    const mq = window.matchMedia('(min-width: 900px)');
-    document.querySelectorAll('.ln-quotes').forEach((row) => {
-      if (!mq.matches) return;
-      row.classList.add('is-drift');
-      const distance = () => Math.max(0, row.scrollWidth - row.clientWidth);
-      gsap.fromTo(row.children, { x: () => distance() * 0.15 }, {
-        x: () => -distance() * 0.85,
-        ease: 'none',
-        scrollTrigger: { trigger: row, start: 'top bottom', end: 'bottom top', scrub: 0.8, invalidateOnRefresh: true },
+    const images = Array.from(document.querySelectorAll('.ln-reveal.ln-drift img'));
+    const rows = window.matchMedia('(min-width: 900px)').matches ? Array.from(document.querySelectorAll('.ln-quotes')) : [];
+    const distance = (row) => {
+      const last = row.lastElementChild;
+      return last ? Math.max(0, last.offsetLeft + last.offsetWidth - row.offsetLeft - row.clientWidth) : 0;
+    };
+    const measureRows = () => rows.forEach((row) => { row.lnDistance = distance(row); row.style.setProperty('--ln-qd', row.lnDistance + 'px'); });
+    rows.forEach((row) => row.classList.add('is-drift'));
+    measureRows();
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(measureRows, 150); });
+    if (scrollLinked) return;
+
+    const tracked = images.map((img) => ({ box: img.closest('.ln-reveal'), apply: (p) => { img.style.translate = '0 ' + (-6 + 12 * p).toFixed(2) + '%'; } }))
+      .concat(rows.map((row) => ({ box: row, apply: (p) => { const x = (row.lnDistance * (0.15 - p)).toFixed(1) + 'px 0'; Array.from(row.children).forEach((child) => { child.style.translate = x; }); } })));
+    if (!tracked.length) return;
+    const live = new Set();
+    let queued = 0;
+    const update = () => {
+      queued = 0;
+      const height = window.innerHeight;
+      const progress = Array.from(live).map((item) => {
+        const box = item.box.getBoundingClientRect();
+        return [item, Math.min(1, Math.max(0, (height - box.top) / (height + box.height)))];
       });
+      progress.forEach(([item, p]) => item.apply(p));
+    };
+    const schedule = () => { if (live.size && !queued) queued = requestAnimationFrame(update); };
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const item = tracked.find((t) => t.box === entry.target);
+        if (entry.isIntersecting) live.add(item); else live.delete(item);
+      });
+      schedule();
     });
+    tracked.forEach((item) => observer.observe(item.box));
+    window.addEventListener('scroll', schedule, { passive: true });
   }
 
   function initTrail() {
