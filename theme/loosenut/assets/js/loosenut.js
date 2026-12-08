@@ -19,6 +19,7 @@
   setHeaderHeight();
 
   initMenu();
+  initAccordionAria();
   initArea();
   document.querySelectorAll('.ln-wall').forEach((wall) => initWall(wall));
   if (motion) {
@@ -32,15 +33,27 @@
   if (root.classList.contains('ln-booting') && !document.querySelector('.ln-wall.is-3d')) finishBoot();
 
   function finishBoot() {
-    try { sessionStorage.setItem('ln-boot', '1'); } catch (e) { /* storage blocked */ }
+    try { sessionStorage.setItem('ln-boot', '1'); } catch (e) { root.dataset.lnBoot = '1'; }
     if (!motion) {
       root.classList.remove('ln-booting');
       return;
     }
-    const targets = [header, ...document.querySelectorAll('.ln-hero__intro > *, .ln-caption, .ln-wallctl')].filter(Boolean);
+    const targets = [header, ...document.querySelectorAll('.ln-hero__intro > :not(.ln-hero__title), .ln-caption, .ln-wallctl')].filter(Boolean);
     gsap.set(targets, { opacity: 0, y: 14 });
     root.classList.remove('ln-booting');
-    gsap.to(targets, { opacity: 1, y: 0, duration: 0.8, ease: 'expo.out', stagger: 0.07, clearProps: 'transform,opacity' });
+    gsap.from('.ln-hero__intro > .ln-hero__title', { y: 22, duration: 0.9, ease: 'expo.out', clearProps: 'transform' });
+    gsap.to(targets, { opacity: 1, y: 0, duration: 0.8, ease: 'expo.out', stagger: 0.07, delay: 0.1, clearProps: 'transform,opacity' });
+  }
+
+  function initAccordionAria() {
+    const titles = document.querySelectorAll('.elementor-accordion .elementor-tab-title');
+    if (!titles.length) return;
+    const strip = (el) => el.hasAttribute('aria-selected') && el.removeAttribute('aria-selected');
+    const observer = new MutationObserver((records) => records.forEach((r) => strip(r.target)));
+    titles.forEach((el) => {
+      strip(el);
+      observer.observe(el, { attributes: true, attributeFilter: ['aria-selected'] });
+    });
   }
 
   function initMenu() {
@@ -146,7 +159,7 @@
       const top = -(0.5 - 0.08) * height / far;
       const bottom = ((phone ? 0.62 : 0.66) - 0.5) * height / far;
       const pictop = (picCentre - 0.5) * height / far - picw * 0.625;
-      return { width, height, radius, perspective, seg, picw, segtop: top, segh: bottom - top, pictop: pictop - top };
+      return { width, height, radius, perspective, seg, picw, segtop: top, segh: bottom - top, pictop: pictop - top, labelLimit: phone ? 18 : 42 };
     }
 
     function applyGeometry() {
@@ -176,7 +189,7 @@
         item.panel.style.setProperty('--a', a.toFixed(3) + 'deg');
         item.panel.style.setProperty('--shade', Math.min(0.85, Math.max(0, (abs - 20) / 90)).toFixed(3));
         item.panel.style.visibility = abs > 100 ? 'hidden' : 'visible';
-        item.panel.classList.toggle('is-far', abs > 56);
+        item.panel.classList.toggle('is-far', abs > state.geometry.labelLimit);
       });
       const nearest = ((Math.round(state.angle / step) % count) + count) % count;
       if (nearest !== state.current) setCurrent(nearest);
@@ -184,16 +197,27 @@
 
     function splitTitle(text) {
       if (!titleEl) return [];
-      titleEl.setAttribute('aria-label', text);
       titleEl.textContent = '';
-      return text.split('').map((ch) => {
-        const span = document.createElement('span');
-        span.className = 'ln-char';
-        span.setAttribute('aria-hidden', 'true');
-        span.textContent = ch === ' ' ? ' ' : ch;
-        titleEl.append(span);
-        return span;
+      const spoken = document.createElement('span');
+      spoken.className = 'elementor-screen-only';
+      spoken.textContent = text;
+      titleEl.append(spoken);
+      const chars = [];
+      text.split(' ').forEach((word, index) => {
+        if (index > 0) titleEl.append(' ');
+        const wordEl = document.createElement('span');
+        wordEl.className = 'ln-word';
+        wordEl.setAttribute('aria-hidden', 'true');
+        word.split('').forEach((ch) => {
+          const span = document.createElement('span');
+          span.className = 'ln-char';
+          span.textContent = ch;
+          wordEl.append(span);
+          chars.push(span);
+        });
+        titleEl.append(wordEl);
       });
+      return chars;
     }
 
     function setCurrent(index) {
@@ -265,7 +289,7 @@
       if (!drag.moved && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
         drag.moved = true;
         wall.classList.add('is-dragging');
-        try { wall.setPointerCapture(event.pointerId); } catch (e) { /* capture unsupported */ }
+        try { wall.setPointerCapture(event.pointerId); } catch (e) { drag.captured = false; }
       }
       if (drag.moved) {
         const degPerPx = 360 / (2 * Math.PI * state.geometry.radius) * 1.6;
@@ -369,7 +393,7 @@
 
     function setView(next) {
       view = next;
-      try { localStorage.setItem('ln-view', next); } catch (e) { /* storage blocked */ }
+      try { localStorage.setItem('ln-view', next); } catch (e) { root.dataset.lnView = next; }
       controls.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === next)));
       if (next === 'wall' && canWall) enterWall(); else leaveWall();
       if (next === 'list' && motion) {
@@ -410,14 +434,14 @@
   function initReveals() {
     const sections = document.querySelectorAll('.ln-section, .ln-svc-hero, .ln-page');
     sections.forEach((section) => {
-      const parts = Array.from(section.querySelectorAll('.elementor-widget')).filter((el) => !el.closest('.ln-rows, .ln-quotes, .ln-tag, .ln-wall') && !el.querySelector('form'));
+      const parts = Array.from(section.querySelectorAll('.elementor-widget')).filter((el) => !el.closest('.ln-rows, .ln-quotes, .ln-tag, .ln-wall') && !el.classList.contains('ln-hero__title') && !el.classList.contains('ln-reveal') && !el.querySelector('form'));
       const images = Array.from(section.querySelectorAll('.ln-reveal')).filter((el) => !el.closest('.ln-wall'));
       parts.forEach((el) => el.classList.add('ln-rise-item'));
       if (parts.length) {
         ScrollTrigger.batch(parts, {
           start: 'top 88%',
           once: true,
-          onEnter: (batch) => gsap.fromTo(batch, { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.9, ease: 'expo.out', stagger: 0.08, overwrite: true, clearProps: 'transform' }),
+          onEnter: (batch) => gsap.fromTo(batch, { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.9, ease: 'expo.out', stagger: 0.08, overwrite: 'auto', clearProps: 'transform' }),
         });
       }
       images.forEach((wrapEl) => {

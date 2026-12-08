@@ -95,7 +95,8 @@ final class LN_Booking_Form
             </fieldset>
 
             <fieldset class="ln-book__group ln-book__times">
-                <legend>Drop-off time <span class="ln-book__hint">Two repair stands, so two bikes per half hour.</span></legend>
+                <legend>Drop-off time</legend>
+                <p class="ln-book__hint ln-book__hint--lead">Two repair stands, so two bikes per half hour.</p>
                 <?php foreach ($days as $date => $slots) : ?>
                     <div class="ln-book__slots" data-day="<?php echo esc_attr($date); ?>">
                         <p class="ln-book__slots-day"><?php echo esc_html(wp_date('l j F', strtotime($date . ' 12:00'))); ?></p>

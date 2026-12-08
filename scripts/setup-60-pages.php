@@ -20,7 +20,7 @@ foreach ($wall_order as $key) {
         [$title, $note] = $posters[$key];
         $panels[] = ln_con('ln-panel ln-panel--poster', [
             ln_image(ln_media($key), 'ln-panel__img', 'ln-panel'),
-            ln_heading($title, 'h3', 'ln-panel__title'),
+            ln_heading($title, 'h2', 'ln-panel__title'),
             ln_text('<p>' . $note . '</p>', 'ln-panel__ticket'),
         ]);
         continue;
@@ -28,27 +28,27 @@ foreach ($wall_order as $key) {
     $s = $services[$key];
     $panels[] = ln_con('ln-panel', [
         ln_image(ln_media($s['image']), 'ln-panel__img', 'ln-panel'),
-        ln_heading($s['name'], 'h3', 'ln-panel__title'),
+        ln_heading($s['name'], 'h2', 'ln-panel__title'),
         ln_text('<p>' . $s['ticket'] . '</p>', 'ln-panel__ticket'),
         ln_button('See the job', '/services/' . $key . '/', 'ln-panel__link'),
     ]);
 }
 
-$rows = function (array $only = []) use ($services, $money) {
+$rows = function (array $only = [], bool $pictures = false) use ($services, $money) {
     $out = [];
     foreach ($services as $slug => $s) {
         if ($only && !in_array($slug, $only, true)) {
             continue;
         }
-        $out[] = ln_con('ln-row', [
+        $out[] = ln_con('ln-row', array_merge($pictures ? [ln_image(ln_media($s['image']), 'ln-row__pic', 'medium_large')] : [], [
             ln_heading($s['name'], 'h3', 'ln-row__name'),
             ln_text('<p>' . $s['short'] . '</p>', 'ln-row__desc'),
             ln_text('<p>' . $s['time'] . '</p>', 'ln-row__time'),
             ln_text('<p>' . ($slug === 'wheel-true-build' ? 'From ' : '') . $money($s['price']) . '</p>', 'ln-row__price'),
             ln_button('Book', '/services/' . $slug . '/#book', 'ln-row__link'),
-        ]);
+        ]));
     }
-    return ln_con('ln-rows', $out);
+    return ln_con($pictures ? 'ln-rows ln-rows--pics' : 'ln-rows', $out);
 };
 
 $ticket = <<<HTML
@@ -146,7 +146,7 @@ $home = [
             ln_heading('What riders say', 'h2'),
             ln_text('<p>Sample reviews, written for this demo site. They are not from real customers.</p>', 'ln-intro'),
         ]),
-        ln_con('ln-quotes', $quotes),
+        ln_con('ln-quotes', $quotes, ['flex_direction' => 'row', 'flex_wrap' => 'nowrap']),
     ], 'ln-hivis-field', 'reviews'),
 
     ln_section('ln-faq', [
@@ -254,7 +254,7 @@ foreach ($services as $slug => $s) {
                 ln_heading('Other jobs', 'h2'),
                 ln_text('<p>Often booked together. Add a second job in the notes when you book and we do both on the same visit.</p>', 'ln-intro'),
             ]),
-            $rows(array_slice($others, 0, 3)),
+            $rows(array_slice($others, 0, 3), true),
             ln_button('All services', '/services/', 'ln-more'),
         ], 'ln-light'),
     ];

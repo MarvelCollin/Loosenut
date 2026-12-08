@@ -37,3 +37,70 @@ add_action('wp_enqueue_scripts', function () {
 
 add_filter('wpcf7_load_js', '__return_true');
 add_filter('wpcf7_load_css', '__return_false');
+
+add_action('wp_default_scripts', function (WP_Scripts $scripts) {
+    if (is_admin() || !isset($scripts->registered['jquery'])) {
+        return;
+    }
+    $scripts->registered['jquery']->deps = array_diff($scripts->registered['jquery']->deps, ['jquery-migrate']);
+    foreach (['jquery', 'jquery-core'] as $handle) {
+        $scripts->add_data($handle, 'group', 1);
+    }
+});
+
+add_action('wp_enqueue_scripts', function () {
+    if (!is_admin() && !is_user_logged_in()) {
+        wp_dequeue_style('wc-ppcp-mini-cart-buttons');
+    }
+}, 100);
+
+function loosenut_unready_payment_sources(): array
+{
+    static $sources = null;
+    if ($sources !== null) {
+        return $sources;
+    }
+    $sources = [];
+    $stripe = get_option('woocommerce_stripe_settings', []);
+    $stripeKey = ($stripe['testmode'] ?? 'yes') === 'yes' ? ($stripe['test_publishable_key'] ?? '') : ($stripe['publishable_key'] ?? '');
+    if ($stripeKey === '') {
+        $sources[] = 'woocommerce-gateway-stripe';
+        $sources[] = 'js.stripe.com';
+    }
+    $paypal = get_option('woocommerce_ppcp-gateway_settings', []);
+    if (($paypal['enabled'] ?? 'no') !== 'yes') {
+        $sources[] = 'woocommerce-paypal-payments';
+        $sources[] = 'paypal.com';
+    }
+    return $sources;
+}
+
+add_filter('script_loader_tag', function (string $tag, string $handle, string $src) {
+    if (is_admin()) {
+        return $tag;
+    }
+    foreach (loosenut_unready_payment_sources() as $needle) {
+        if (str_contains($src, $needle)) {
+            return '';
+        }
+    }
+    return $tag;
+}, 10, 3);
+
+add_filter('max_srcset_image_width', fn() => 1400);
+add_filter('wp_omit_loading_attr_threshold', fn() => 1);
+add_filter('wp_get_loading_optimization_attributes', function (array $attrs, string $tag) {
+    static $leadClaimed = false;
+    if (is_admin() || $tag !== 'img') {
+        return $attrs;
+    }
+    if (!$leadClaimed) {
+        $leadClaimed = true;
+        unset($attrs['loading']);
+        $attrs['fetchpriority'] = 'high';
+        return $attrs;
+    }
+    unset($attrs['fetchpriority']);
+    $attrs['loading'] = 'lazy';
+    return $attrs;
+}, 10, 2);

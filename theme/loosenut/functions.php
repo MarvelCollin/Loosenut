@@ -44,6 +44,7 @@ add_action('wp_head', function () {
     $dir = get_stylesheet_directory_uri() . '/assets/fonts';
     printf('<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' . "\n", esc_url($dir . '/big-shoulders-display-latin-800.woff2'));
     printf('<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' . "\n", esc_url($dir . '/young-serif-latin-400.woff2'));
+    echo '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 fill=%27%23121310%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%279%27 fill=%27none%27 stroke=%27%23DCF23A%27 stroke-width=%274%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%272.5%27 fill=%27%23DCF23A%27/%3E%3C/svg%3E">' . "\n";
     $boot = is_front_page() ? 'true' : 'false';
     echo "<script>(function(d){var r=d.documentElement;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;r.classList.add('ln-motion');try{if({$boot}&&!sessionStorage.getItem('ln-boot')&&localStorage.getItem('ln-view')!=='list'){r.classList.add('ln-booting')}}catch(e){}setTimeout(function(){if(!window.lnReady){r.classList.remove('ln-motion','ln-booting')}},3500)})(document);</script>\n";
 }, 1);

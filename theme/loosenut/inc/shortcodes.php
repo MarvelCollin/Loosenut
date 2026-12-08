@@ -10,7 +10,7 @@ add_shortcode('ln_recent_posts', function ($atts) {
     }
     $out = '<ul class="ln-posts">';
     foreach ($posts as $post) {
-        $thumb = get_the_post_thumbnail($post, 'medium_large', ['class' => 'ln-posts__img', 'loading' => 'lazy', 'sizes' => '(max-width: 767px) 100vw, 33vw']);
+        $thumb = get_the_post_thumbnail($post, 'medium_large', ['class' => 'ln-posts__img', 'sizes' => '(max-width: 767px) 100vw, 33vw']);
         $out .= sprintf(
             '<li class="ln-posts__item"><a class="ln-posts__link" href="%s"><span class="ln-posts__media ln-reveal">%s</span><span class="ln-posts__title">%s</span><span class="ln-posts__meta">%s</span></a></li>',
             esc_url(get_permalink($post)),
