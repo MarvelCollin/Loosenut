@@ -410,7 +410,7 @@
   function initReveals() {
     const sections = document.querySelectorAll('.ln-section, .ln-svc-hero, .ln-page');
     sections.forEach((section) => {
-      const parts = Array.from(section.querySelectorAll('.elementor-widget')).filter((el) => !el.closest('.ln-rows, .ln-quotes, .ln-tag, .ln-wall'));
+      const parts = Array.from(section.querySelectorAll('.elementor-widget')).filter((el) => !el.closest('.ln-rows, .ln-quotes, .ln-tag, .ln-wall') && !el.querySelector('form'));
       const images = Array.from(section.querySelectorAll('.ln-reveal')).filter((el) => !el.closest('.ln-wall'));
       parts.forEach((el) => el.classList.add('ln-rise-item'));
       if (parts.length) {

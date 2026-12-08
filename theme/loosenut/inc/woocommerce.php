@@ -58,3 +58,5 @@ add_action('woocommerce_thankyou', function ($order_id) {
 }, 5);
 
 add_filter('woocommerce_order_button_text', fn() => 'Confirm booking');
+
+add_filter('wc_add_to_cart_message_html', fn($message) => isset($_POST['ln_slot']) ? '' : $message);

@@ -37,3 +37,5 @@
 .ln-book__error{color:var(--ln-alert);font-weight:400;margin:.5rem 0 0}
 .ln-book__option[hidden]{display:none}
 .ln-book__paynote{margin:0;padding:1rem 1.1rem;background:var(--ln-step)}
+.ln-book__slots[hidden]{display:none}
+.ln-book__daylist{scrollbar-width:thin;scrollbar-color:var(--ln-step-2) transparent}

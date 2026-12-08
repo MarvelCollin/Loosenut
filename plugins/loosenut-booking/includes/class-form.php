@@ -9,8 +9,8 @@ final class LN_Booking_Form
         add_shortcode('ln_booking', [self::class, 'render']);
         add_shortcode('ln_service_price', [self::class, 'price']);
         add_action('wp_enqueue_scripts', function () {
-            wp_register_style('ln-booking', LN_BOOKING_URL . 'assets/booking.css', [], '1.0.0');
-            wp_register_script('ln-booking', LN_BOOKING_URL . 'assets/booking.js', [], '1.0.0', ['strategy' => 'defer', 'in_footer' => true]);
+            wp_register_style('ln-booking', LN_BOOKING_URL . 'assets/booking.css', [], (string) filemtime(__DIR__ . '/../assets/booking.css'));
+            wp_register_script('ln-booking', LN_BOOKING_URL . 'assets/booking.js', [], (string) filemtime(__DIR__ . '/../assets/booking.js'), ['strategy' => 'defer', 'in_footer' => true]);
         });
     }
 

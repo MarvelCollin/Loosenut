@@ -5,13 +5,20 @@ function ln_el_id(): string
     return substr(bin2hex(random_bytes(4)), 0, 7);
 }
 
+function ln_con_title(string $class): string
+{
+    $names = array_filter(explode(' ', $class), fn($c) => !in_array($c, ['ln-section', 'ln-dark', 'ln-light', 'ln-hivis-field'], true));
+    $first = (string) (reset($names) ?: 'container');
+    return ucfirst(str_replace(['ln-', '__', '-'], ['', ' ', ' '], $first));
+}
+
 function ln_con(string $class, array $children, array $settings = []): array
 {
     return [
         'id'       => ln_el_id(),
         'elType'   => 'container',
         'isInner'  => false,
-        'settings' => array_merge(['content_width' => 'full', 'flex_direction' => 'column', 'css_classes' => $class], $settings),
+        'settings' => array_merge(['content_width' => 'full', 'flex_direction' => 'column', 'css_classes' => $class, '_title' => ln_con_title($class)], $settings),
         'elements' => $children,
     ];
 }
