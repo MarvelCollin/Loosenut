@@ -373,10 +373,11 @@
       if (!item) return;
       state.pending = null;
       clearTimeout(captionTimer);
-      captionTimer = setTimeout(() => {
+      captionTimer = setTimeout(() => requestAnimationFrame(() => {
+        if (items[state.current] !== item) return;
         caption.classList.toggle('is-live', motion);
         writeCaption(item);
-      }, 90);
+      }), 90);
     }
 
     function writeCaption(item) {

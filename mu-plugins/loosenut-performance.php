@@ -104,3 +104,108 @@ add_filter('wp_get_loading_optimization_attributes', function (array $attrs, str
     $attrs['loading'] = 'lazy';
     return $attrs;
 }, 10, 2);
+
+function loosenut_is_lean_front(): bool
+{
+    return !is_admin() && !is_user_logged_in() && !isset($_GET['elementor-preview']) && !wp_doing_ajax();
+}
+
+add_action('wp_footer', function () {
+    if (!loosenut_is_lean_front()) {
+        return;
+    }
+    foreach (['elementor-frontend', 'elementor-frontend-modules', 'elementor-webpack-runtime'] as $handle) {
+        wp_dequeue_script($handle);
+    }
+}, 11);
+
+add_action('wp_enqueue_scripts', function () {
+    foreach (['swv', 'contact-form-7'] as $handle) {
+        wp_script_add_data($handle, 'strategy', 'defer');
+    }
+}, 100);
+
+function loosenut_inline_css_file(string $src): ?string
+{
+    $url = strtok($src, '?');
+    $base = content_url();
+    if (!str_starts_with($url, $base) || !str_ends_with($url, '.css')) {
+        return null;
+    }
+    $file = WP_CONTENT_DIR . substr($url, strlen($base));
+    if (!is_readable($file) || filesize($file) > 70000) {
+        return null;
+    }
+    $css = (string) file_get_contents($file);
+    $dir = dirname($url) . '/';
+    return preg_replace_callback('/url\(\s*([\'"]?)(?!data:|https?:|\/|#)([^\'")]+)\1\s*\)/i', fn($m) => 'url(' . $m[1] . $dir . $m[2] . $m[1] . ')', $css);
+}
+
+add_action('wp_head', function () {
+    if (!loosenut_is_lean_front()) {
+        return;
+    }
+    $styles = wp_styles();
+    $styles->all_deps($styles->queue);
+    foreach ($styles->to_do as $handle) {
+        $item = $styles->registered[$handle] ?? null;
+        if (!$item || !$item->src || !empty($item->extra['conditional'])) {
+            continue;
+        }
+        $css = loosenut_inline_css_file((string) $item->src);
+        if ($css === null) {
+            continue;
+        }
+        $media = $item->args && $item->args !== 'all' ? $item->args : '';
+        $item->src = false;
+        $before = $item->extra['after'] ?? [];
+        $item->extra['after'] = array_merge([$media ? '@media ' . $media . '{' . $css . '}' : $css], $before);
+    }
+    $styles->to_do = [];
+}, 7);
+
+add_action('after_setup_theme', function () {
+    $themes = array_filter([wp_get_theme(), wp_get_theme()->parent()]);
+    $key = implode('|', array_map(fn($t) => $t->get_stylesheet() . '@' . $t->get('Version'), $themes));
+    $saved = get_transient('loosenut_post_templates');
+    if (is_array($saved) && ($saved['key'] ?? '') === $key) {
+        foreach ($saved['templates'] as $hash => $templates) {
+            wp_cache_add('post_templates-' . $hash, $templates, 'themes', 1800);
+        }
+        return;
+    }
+    add_action('shutdown', function () use ($themes, $key) {
+        $templates = [];
+        foreach ($themes as $theme) {
+            $theme->get_post_templates();
+            $hash = md5($theme->get_theme_root() . '/' . $theme->get_stylesheet());
+            $value = wp_cache_get('post_templates-' . $hash, 'themes');
+            if (!is_array($value)) {
+                return;
+            }
+            $templates[$hash] = $value;
+        }
+        set_transient('loosenut_post_templates', ['key' => $key, 'templates' => $templates], DAY_IN_SECONDS);
+    });
+}, 1);
+
+add_action('switch_theme', fn() => delete_transient('loosenut_post_templates'));
+add_action('upgrader_process_complete', fn() => delete_transient('loosenut_post_templates'));
+
+add_filter('wp_calculate_image_sizes', function ($sizes, $size, $src) {
+    if (is_array($size) && (int) $size[0] === 720 && (int) $size[1] === 900) {
+        return '(max-width: 900px) 46vw, 240px';
+    }
+    return $sizes;
+}, 10, 3);
+
+add_filter('wp_content_img_tag', function (string $html) {
+    static $panel = 0;
+    if (is_admin() || !is_front_page() || !str_contains($html, 'size-ln-panel')) {
+        return $html;
+    }
+    if (in_array($panel++, [1, 7, 8, 9], true)) {
+        $html = str_replace('<img ', '<img loading="eager" ', preg_replace('/ loading="[a-z]+"/', '', $html));
+    }
+    return $html;
+}, 5);

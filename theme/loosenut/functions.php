@@ -17,6 +17,8 @@ add_action('after_setup_theme', function () {
     add_theme_support('title-tag');
     add_theme_support('post-thumbnails');
     add_image_size('ln-panel', 720, 900, true);
+    add_image_size('ln-panel-s', 360, 450, true);
+    add_image_size('ln-panel-m', 540, 675, true);
     add_image_size('ln-wide', 1600, 900, true);
 }, 20);
 
