@@ -25,4 +25,5 @@
         <a class="ln-top__book" href="<?php echo esc_url(home_url('/book/')); ?>">Book a drop-off</a>
     </nav>
 </header>
+<script>document.documentElement.style.setProperty('--ln-top-h',document.querySelector('.ln-top').offsetHeight+'px')</script>
 <main id="content" class="ln-main">

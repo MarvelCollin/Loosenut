@@ -26,10 +26,26 @@ add_action('wp_enqueue_scripts', function () {
     $dir = get_stylesheet_directory_uri() . '/assets';
     $path = get_stylesheet_directory() . '/assets';
     wp_enqueue_style('loosenut', $dir . '/css/loosenut.css', ['hello-elementor'], (string) filemtime($path . '/css/loosenut.css'));
-    wp_enqueue_script('gsap', $dir . '/vendor/gsap.min.js', [], '3.13.0', ['strategy' => 'defer', 'in_footer' => true]);
-    wp_enqueue_script('gsap-scrolltrigger', $dir . '/vendor/ScrollTrigger.min.js', ['gsap'], '3.13.0', ['strategy' => 'defer', 'in_footer' => true]);
-    wp_enqueue_script('loosenut', $dir . '/js/loosenut.js', ['gsap', 'gsap-scrolltrigger'], (string) filemtime($path . '/js/loosenut.js'), ['strategy' => 'defer', 'in_footer' => true]);
 }, 20);
+
+add_action('wp_head', function () {
+    $dir = get_stylesheet_directory_uri() . '/assets';
+    foreach (['/vendor/gsap.min.js', '/vendor/ScrollTrigger.min.js'] as $file) {
+        printf('<link rel="preload" href="%s" as="script">' . "
+", esc_url($dir . $file . '?ver=3.13.0'));
+    }
+}, 2);
+
+add_action('wp_footer', function () {
+    $dir = get_stylesheet_directory_uri() . '/assets';
+    $path = get_stylesheet_directory() . '/assets';
+    printf('<script src="%s"></script>' . "
+", esc_url($dir . '/vendor/gsap.min.js?ver=3.13.0'));
+    printf('<script src="%s"></script>' . "
+", esc_url($dir . '/vendor/ScrollTrigger.min.js?ver=3.13.0'));
+    printf('<script src="%s"></script>' . "
+", esc_url($dir . '/js/loosenut.js?ver=' . filemtime($path . '/js/loosenut.js')));
+}, 1);
 
 add_action('wp_enqueue_scripts', function () {
     foreach (['hello-elementor-header-footer', 'hello-elementor-theme-style'] as $handle) {
@@ -46,7 +62,7 @@ add_action('wp_head', function () {
     printf('<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' . "\n", esc_url($dir . '/young-serif-latin-400.woff2'));
     echo '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 fill=%27%23121310%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%279%27 fill=%27none%27 stroke=%27%23DCF23A%27 stroke-width=%274%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%272.5%27 fill=%27%23DCF23A%27/%3E%3C/svg%3E">' . "\n";
     $boot = is_front_page() ? 'true' : 'false';
-    echo "<script>(function(d){var r=d.documentElement;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;r.classList.add('ln-motion');try{if({$boot}&&!sessionStorage.getItem('ln-boot')&&localStorage.getItem('ln-view')!=='list'){r.classList.add('ln-booting')}}catch(e){}setTimeout(function(){if(!window.lnReady){r.classList.remove('ln-motion','ln-booting')}},3500)})(document);</script>\n";
+    echo "<script>(function(d){var r=d.documentElement;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;r.classList.add('ln-motion');try{var l=localStorage.getItem('ln-view')==='list';if(l){r.classList.add('ln-list')}if({$boot}&&!l&&!sessionStorage.getItem('ln-boot')){r.classList.add('ln-booting')}}catch(e){}setTimeout(function(){if(!window.lnReady){r.classList.remove('ln-motion','ln-booting')}},6000)})(document);</script>\n";
 }, 1);
 
 add_filter('body_class', function (array $classes) {
