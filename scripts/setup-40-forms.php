@@ -15,7 +15,10 @@ $form_body = <<<CF7
 <label>Phone <span class="ln-form__help">optional, if you would rather we call</span> [tel your-phone autocomplete:tel]</label>
 <label>Your bike <span class="ln-form__help">make and model</span> [text* your-bike]</label>
 </div>
+<div class="ln-form__pair">
 <label>What it might need [select your-job {$choices}]</label>
+<label>How many bikes [select your-count "1" "2" "3" "4 or more"]</label>
+</div>
 <label>What is it doing? [textarea* your-message x5 placeholder "The noise, when it happens, what you have already tried."]</label>
 [submit "Send it to the bench"]
 CF7;
@@ -30,10 +33,10 @@ $form->set_properties([
     'form' => $form_body,
     'mail' => [
         'active' => true,
-        'subject' => 'Quote request: [your-job] from [your-name]',
+        'subject' => 'Quote request: [your-job], [your-count] bike(s), from [your-name]',
         'sender' => 'Loosenut website <shop@loosenut.test>',
         'recipient' => 'shop@loosenut.test',
-        'body' => "From: [your-name] <[your-email]>\nPhone: [your-phone]\nBike: [your-bike]\nJob: [your-job]\n\n[your-message]\n\n-- \nSent from the quote form on [_site_url]",
+        'body' => "From: [your-name] <[your-email]>\nPhone: [your-phone]\nBike: [your-bike]\nBikes: [your-count]\nJob: [your-job]\n\n[your-message]\n\n-- \nSent from the quote form on [_site_url]",
         'additional_headers' => 'Reply-To: [your-email]',
         'attachments' => '',
         'use_html' => false,
@@ -52,7 +55,7 @@ $form->set_properties([
     ],
     'messages' => array_merge(wpcf7_messages() ? array_map(fn($m) => $m['default'], wpcf7_messages()) : [], [
         'mail_sent_ok' => 'Sent. It is on the bench now, and we reply the same working day.',
-        'validation_error' => 'A field needs a second look. It is marked below.',
+        'validation_error' => 'A field needs a second look. It is marked above.',
     ]),
     'additional_settings' => '',
 ]);
