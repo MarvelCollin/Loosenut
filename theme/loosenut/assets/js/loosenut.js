@@ -104,6 +104,7 @@
 
     const items = panels.map((panel) => ({
       panel,
+      shadeEl: panel.appendChild(Object.assign(document.createElement('span'), { className: 'ln-panel__shade' })),
       title: textOf(panel.querySelector('.ln-panel__title')),
       meta: textOf(panel.querySelector('.ln-panel__ticket')),
       link: panel.querySelector('.ln-panel__link a'),
@@ -122,6 +123,21 @@
       Array.from(caption.children).forEach((child) => plate.append(child));
       caption.append(plate);
     }
+
+    const pin = document.createElement('div');
+    pin.className = 'ln-pin';
+    const run = document.createElement('div');
+    run.className = 'ln-pin__run';
+    run.setAttribute('aria-hidden', 'true');
+    hero.parentElement.insertBefore(pin, hero);
+    pin.append(hero, run);
+    const intro = hero.querySelector('.ln-hero__intro');
+    const heroTop = () => (header ? header.offsetHeight : 0) - (intro ? intro.offsetHeight : 0);
+    const travel = () => Math.round(window.innerHeight * (finePointer.matches ? 0.28 : 0.16) * (count - 1));
+    const placePin = () => {
+      hero.style.top = heroTop() + 'px';
+      pin.style.setProperty('--ln-travel', travel() + 'px');
+    };
 
     const stage = document.createElement('div');
     stage.className = 'ln-stage';
@@ -213,7 +229,7 @@
         const shade = (Math.round(Math.min(0.85, Math.max(0, (abs - 20) / 90)) * 50) / 50).toFixed(2);
         if (item.shade !== shade) {
           item.shade = shade;
-          item.panel.style.setProperty('--shade', shade);
+          item.shadeEl.style.opacity = shade;
         }
         const far = abs > g.labelLimit;
         if (item.far !== far) {
@@ -395,14 +411,13 @@
       wall.setAttribute('role', 'region');
       wall.setAttribute('aria-roledescription', 'carousel');
       wall.setAttribute('aria-label', 'The workshop wall. Use the arrow keys or the arrow buttons to walk along it.');
+      pin.classList.add('is-3d');
+      placePin();
       applyGeometry();
       state.trigger = ScrollTrigger.create({
-        trigger: stage,
-        start: () => 'top top+=' + (header ? header.offsetHeight : 0),
-        end: () => '+=' + Math.round(window.innerHeight * (finePointer.matches ? 0.28 : 0.16) * (count - 1)),
-        pin: true,
-        pinSpacing: true,
-        anticipatePin: 1,
+        trigger: pin,
+        start: () => 'top top+=' + heroTop(),
+        end: () => '+=' + travel(),
         invalidateOnRefresh: true,
         onUpdate: (self) => {
           state.scroll = self.progress * step * (count - 1);
@@ -416,6 +431,8 @@
         state.trigger.kill(true);
         state.trigger = null;
       }
+      pin.classList.remove('is-3d');
+      hero.style.removeProperty('top');
       wall.classList.remove('is-3d');
       hero.classList.remove('is-3d');
       stage.classList.remove('is-3d');
@@ -426,7 +443,7 @@
       items.forEach((item) => {
         item.panel.style.removeProperty('visibility');
         item.panel.style.removeProperty('transform');
-        item.panel.style.removeProperty('--shade');
+        item.shadeEl.style.removeProperty('opacity');
         item.panel.classList.remove('is-current', 'is-far');
         item.visible = undefined;
         item.shade = undefined;
@@ -453,10 +470,13 @@
         gsap.fromTo(panels, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out', stagger: 0.05, clearProps: 'transform,opacity' });
       }
       if (chosen) {
-        const top = stage.getBoundingClientRect().top + window.scrollY - (header ? header.offsetHeight : 0);
+        const top = next === 'wall' && canWall
+          ? pin.getBoundingClientRect().top + window.scrollY - heroTop()
+          : stage.getBoundingClientRect().top + window.scrollY - (header ? header.offsetHeight : 0);
         if (Math.abs(window.scrollY - top) > 4) window.scrollTo(0, Math.max(0, top));
       }
     }
+    if (ScrollTrigger) ScrollTrigger.addEventListener('refreshInit', () => { if (pin.classList.contains('is-3d')) placePin(); });
     controls.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.view !== view) setView(b.dataset.view, true); }));
 
     let resizeTimer = 0;

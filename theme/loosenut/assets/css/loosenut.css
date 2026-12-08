@@ -126,7 +126,8 @@ html.ln-motion{scroll-behavior:auto}
 .ln .ln-wall__track{position:absolute;inset:0;transform-style:preserve-3d}
 .ln .ln-wall.is-3d .ln-panel{position:absolute;left:50%;top:50%;display:block;width:var(--seg);height:var(--segh);margin:var(--segtop) 0 0 calc(var(--seg) / -2);padding:0;background:#d9d7d0;color:var(--ln-ground);backface-visibility:hidden;transform:rotateY(var(--a)) translateZ(calc(var(--r) * -1));overflow:hidden}
 .ln .ln-wall.is-3d .ln-panel::before{content:"";position:absolute;left:50%;top:calc(var(--pictop) - var(--picw) * .6);width:calc(var(--picw) * 1.7);height:calc(var(--picw) * 2.3);transform:translateX(-50%);background:radial-gradient(closest-side,#f4f3ef 55%,rgba(244,243,239,.55) 78%,rgba(244,243,239,0));pointer-events:none}
-.ln .ln-wall.is-3d .ln-panel::after{content:"";position:absolute;inset:0;background:#0b0c09;opacity:var(--shade,0);pointer-events:none}
+.ln .ln-panel__shade{display:none}
+.ln .ln-wall.is-3d .ln-panel__shade{display:block;position:absolute;inset:0;z-index:2;background:#0b0c09;opacity:0;pointer-events:none;will-change:opacity}
 .ln .ln-wall.is-3d .ln-panel__img{position:absolute;left:50%;top:var(--pictop);width:var(--picw);transform:translateX(-50%);z-index:1}
 .ln .ln-wall.is-3d .ln-panel__img img{aspect-ratio:4/5;pointer-events:none;-webkit-user-drag:none}
 .ln .ln-wall.is-3d .ln-panel__title,.ln .ln-wall.is-3d .ln-panel__ticket{position:absolute;z-index:1;left:calc(50% + var(--picw) * .08);width:calc(var(--picw) * .5);background:#fffdf7;color:var(--ln-ground);padding:0 calc(var(--picw) * .04)}
@@ -398,3 +399,6 @@ html.ln-motion{scroll-behavior:auto}
 .ln .woocommerce a.button.alt,.ln .woocommerce button.button.alt,.ln .woocommerce .wc-proceed-to-checkout a.checkout-button{background:var(--ln-hivis);color:var(--ln-ground);border-radius:0;justify-content:center}
 .ln .woocommerce a.button.alt:hover,.ln .woocommerce button.button.alt:hover,.ln .woocommerce .wc-proceed-to-checkout a.checkout-button:hover{background:var(--ln-hivis);color:var(--ln-ground)}
 .ln .woocommerce-cart-form .product-quantity,.ln .woocommerce-cart-form td.actions,.ln .woocommerce-cart-form th.product-thumbnail,.ln .woocommerce-cart-form td.product-thumbnail{display:none}
+.ln-pin__run{display:none}
+.ln-pin.is-3d>.ln-hero{position:sticky;top:var(--ln-top-h,0px)}
+.ln-pin.is-3d>.ln-pin__run{display:block;height:var(--ln-travel,0px)}
