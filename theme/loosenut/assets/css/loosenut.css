@@ -409,3 +409,10 @@ html.ln-motion{scroll-behavior:auto}
   .ln-motion:not(.ln-list) .ln-stage.is-3d{height:auto;min-height:0;flex:1 1 0}
 }
 @media (min-width:901px){.ln-stage.is-3d .ln-switchwrap{top:auto;right:auto;left:var(--ln-edge);bottom:calc(clamp(1rem,3vh,2rem) + .25rem)}}
+@media (min-width:901px){.ln .ln-caption__title .elementor-heading-title,.ln .ln-caption__meta{white-space:nowrap}}
+@media (max-width:900px){
+  .ln .ln-caption__title{display:table;width:100%;table-layout:fixed}
+  .ln .ln-caption__title .elementor-heading-title{display:table-cell;vertical-align:bottom;height:1.8em}
+  .ln .ln-caption__meta{min-height:3.1em}
+}
+.ln .ln-caption__plate,.ln .ln-caption__plate>*{width:100%}

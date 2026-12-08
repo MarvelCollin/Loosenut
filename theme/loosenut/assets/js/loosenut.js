@@ -5,6 +5,7 @@
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   const fitHero = window.matchMedia('(min-width: 901px) and (min-height: 560px)');
+  const wideCaption = window.matchMedia('(min-width: 901px)');
   const inEditor = document.body.classList.contains('elementor-editor-active') || window.location.search.includes('elementor-preview');
   const motion = root.classList.contains('ln-motion') && !reduce.matches && !!gsap && !!ScrollTrigger && !inEditor;
 
@@ -167,14 +168,15 @@
     function geometry() {
       const width = wall.clientWidth || window.innerWidth;
       const height = wall.clientHeight || window.innerHeight * 0.7;
-      const phone = width < 700;
+      const phone = width < 900;
       const radius = phone ? width * 1.6 : Math.max(width * 0.9, 760);
       const perspective = radius * (phone ? 1.1 : 1.25);
       const seg = 2 * radius * Math.tan(Math.PI / count) + 2;
       const far = perspective / (perspective + radius);
-      const label = phone ? 44 : 78;
-      const reserve = phone ? 230 : Math.min(186, height * 0.3);
-      const panelTop = phone ? Math.max(height * 0.04, 72) : height * 0.035;
+      const label = width < 768 ? 44 : 78;
+      const stacked = !wideCaption.matches;
+      const reserve = caption && caption.offsetHeight ? height - caption.offsetTop + 16 : (stacked ? 252 : 186);
+      const panelTop = stacked ? Math.max(height * 0.04, 72) : height * 0.035;
       const panelBottom = height - reserve;
       const picH = Math.min((panelBottom - panelTop - label) * 0.86, seg * far * (phone ? 0.84 : 0.7) * 1.25, height * 0.52);
       const picTop = panelTop + Math.max(height * 0.03, (panelBottom - panelTop - picH - label) / 2);
@@ -305,7 +307,7 @@
       splitTitle(item.title);
       if (metaEl) metaEl.textContent = (item.poster ? 'On the wall: ' : 'On the stand: ') + item.meta;
       if (linkWidget) {
-        linkWidget.hidden = !item.link;
+        linkWidget.style.visibility = item.link ? '' : 'hidden';
         if (item.link && linkEl) {
           linkEl.href = item.link.href;
           const label = linkEl.querySelector('.elementor-button-text') || linkEl;
