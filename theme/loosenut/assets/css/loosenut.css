@@ -395,3 +395,6 @@ html.ln-motion{scroll-behavior:auto}
 .ln .ln-thanks__cal{margin-top:1rem!important}
 .ln .ln-thanks__cal a{color:var(--ln-ground);font-family:var(--ln-display);text-transform:uppercase;font-size:1.25rem}
 .ln .ln-walkin{margin-top:1rem;padding:.9rem 1rem;border-left:.4rem solid var(--ln-hivis);background:var(--ln-step)}
+.ln .woocommerce a.button.alt,.ln .woocommerce button.button.alt,.ln .woocommerce .wc-proceed-to-checkout a.checkout-button{background:var(--ln-hivis);color:var(--ln-ground);border-radius:0;justify-content:center}
+.ln .woocommerce a.button.alt:hover,.ln .woocommerce button.button.alt:hover,.ln .woocommerce .wc-proceed-to-checkout a.checkout-button:hover{background:var(--ln-hivis);color:var(--ln-ground)}
+.ln .woocommerce-cart-form .product-quantity,.ln .woocommerce-cart-form td.actions,.ln .woocommerce-cart-form th.product-thumbnail,.ln .woocommerce-cart-form td.product-thumbnail{display:none}
