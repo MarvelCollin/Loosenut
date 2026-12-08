@@ -1,7 +1,7 @@
 <?php
 /*
 Plugin Name: Loosenut Booking
-Description: Drop-off slot booking for WooCommerce service products, with deposit or full payment.
+Description: Drop-off slot booking for WooCommerce service products, paid at the counter or online with a deposit.
 Version: 1.0.0
 Requires Plugins: woocommerce
 Text Domain: loosenut-booking
@@ -18,6 +18,7 @@ require_once __DIR__ . '/includes/class-store.php';
 require_once __DIR__ . '/includes/class-form.php';
 require_once __DIR__ . '/includes/class-cart.php';
 require_once __DIR__ . '/includes/class-admin.php';
+require_once __DIR__ . '/includes/class-notify.php';
 
 register_activation_hook(__FILE__, ['LN_Booking_Store', 'install']);
 
@@ -31,4 +32,5 @@ add_action('plugins_loaded', function () {
     LN_Booking_Form::register();
     LN_Booking_Cart::register();
     LN_Booking_Admin::register();
+    LN_Booking_Notify::register();
 });
