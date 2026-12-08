@@ -110,6 +110,9 @@ final class LN_Booking_Cart
         foreach (array_keys($replaced) as $cart_key) {
             WC()->cart->remove_cart_item($cart_key);
         }
+        if ($replaced) {
+            wc_add_notice('Your earlier time for the ' . $bike . ' was replaced with ' . LN_Booking_Schedule::label($slot) . '.', 'notice');
+        }
         return $passed;
     }
 

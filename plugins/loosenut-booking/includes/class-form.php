@@ -146,7 +146,7 @@ final class LN_Booking_Form
                             $key = LN_Booking_Schedule::key($slot);
                             $free = LN_Booking_Schedule::STANDS - ($taken[$key] ?? 0); ?>
                             <label class="ln-book__slot<?php echo $free < 1 ? ' is-full' : ''; ?>">
-                                <input type="radio" name="ln_slot" value="<?php echo esc_attr($key); ?>" required <?php disabled($free < 1); ?>>
+                                <input type="radio" name="ln_slot" value="<?php echo esc_attr($key); ?>" <?php disabled($free < 1); ?>>
                                 <span class="ln-book__time"><?php echo esc_html(wp_date('g:i a', $slot->getTimestamp())); ?></span>
                                 <span class="ln-book__left"><?php echo $free < 1 ? 'Full' : ($free === 1 ? '1 stand left' : 'Open'); ?></span>
                             </label>
