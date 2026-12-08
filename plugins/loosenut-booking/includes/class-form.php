@@ -8,6 +8,15 @@ final class LN_Booking_Form
     {
         add_shortcode('ln_booking', [self::class, 'render']);
         add_shortcode('ln_service_price', [self::class, 'price']);
+        add_action('woocommerce_update_product', [self::class, 'refresh_pages']);
+        add_action('rank_math/vars/register_extra_replacements', function () {
+            rank_math_register_var_replacement('ln_price', [
+                'name'        => 'Service price',
+                'description' => 'Price of the WooCommerce service with the same slug as this page',
+                'variable'    => 'ln_price',
+                'example'     => '$89',
+            ], [self::class, 'page_price']);
+        });
         add_action('wp_enqueue_scripts', function () {
             wp_register_style('ln-booking', LN_BOOKING_URL . 'assets/booking.css', [], (string) filemtime(__DIR__ . '/../assets/booking.css'));
             wp_register_script('ln-booking', LN_BOOKING_URL . 'assets/booking.js', [], (string) filemtime(__DIR__ . '/../assets/booking.js'), ['strategy' => 'defer', 'in_footer' => true]);
@@ -67,7 +76,32 @@ final class LN_Booking_Form
     public static function price(array $atts): string
     {
         $product = self::product_for((string) ($atts['service'] ?? ''));
-        return $product ? wp_strip_all_tags(wc_price($product->get_price())) : '';
+        return $product ? esc_html(self::amount($product)) : '';
+    }
+
+    public static function amount(WC_Product $product): string
+    {
+        $price = (float) $product->get_price();
+        $decimals = floor($price) === $price ? 0 : wc_get_price_decimals();
+        return html_entity_decode(wp_strip_all_tags(wc_price($price, ['decimals' => $decimals])), ENT_QUOTES, 'UTF-8');
+    }
+
+    public static function page_price(): string
+    {
+        $post = get_post();
+        $product = $post ? self::product_for($post->post_name) : null;
+        return $product ? self::amount($product) : '';
+    }
+
+    public static function refresh_pages(int $product_id): void
+    {
+        if (get_post_meta($product_id, '_ln_service', true) !== 'yes') {
+            return;
+        }
+        if (class_exists('\Elementor\Plugin')) {
+            \Elementor\Plugin::$instance->files_manager->clear_cache();
+        }
+        do_action('cache_enabler_clear_site_cache');
     }
 
     public static function render(array $atts = []): string

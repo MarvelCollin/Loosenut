@@ -5,7 +5,8 @@ require_once __DIR__ . '/lib/elementor.php';
 $services = require __DIR__ . '/services.php';
 $form_id = (int) get_option('ln_quote_form_id');
 $form = '[contact-form-7 id="' . $form_id . '" title="Quote request" html_class="ln-form"]';
-$money = fn($n) => '$' . number_format((float) $n, 0);
+$price = fn(string $slug) => '[ln_service_price service="' . $slug . '"]';
+$ticket_for = fn(string $slug) => str_replace('%price%', $price($slug), $services[$slug]['ticket']);
 
 $posters = [
     'poster-stearns' => ['Ride a Stearns and be content', 'Poster by Edward Penfield, 1896.'],
@@ -29,12 +30,12 @@ foreach ($wall_order as $key) {
     $panels[] = ln_con('ln-panel', [
         ln_image(ln_media($s['image']), 'ln-panel__img', 'ln-panel'),
         ln_heading($s['name'], 'h2', 'ln-panel__title'),
-        ln_text('<p>' . $s['ticket'] . '</p>', 'ln-panel__ticket'),
+        ln_text('<p>' . $ticket_for($key) . '</p>', 'ln-panel__ticket'),
         ln_button('See the job', '/services/' . $key . '/', 'ln-panel__link'),
     ]);
 }
 
-$rows = function (array $only = [], bool $pictures = false) use ($services, $money) {
+$rows = function (array $only = [], bool $pictures = false) use ($services, $price) {
     $out = [];
     foreach ($services as $slug => $s) {
         if ($only && !in_array($slug, $only, true)) {
@@ -44,7 +45,7 @@ $rows = function (array $only = [], bool $pictures = false) use ($services, $mon
             ln_heading($s['name'], 'h3', 'ln-row__name'),
             ln_text('<p>' . $s['short'] . '</p>', 'ln-row__desc'),
             ln_text('<p>' . $s['time'] . '</p>', 'ln-row__time'),
-            ln_text('<p>' . ($slug === 'wheel-true-build' ? 'From ' : '') . $money($s['price']) . '</p>', 'ln-row__price'),
+            ln_text('<p>' . ($slug === 'wheel-true-build' ? 'From ' : '') . $price($slug) . '</p>', 'ln-row__price'),
             ln_button('Book', '/services/' . $slug . '/#book', 'ln-row__link'),
         ]));
     }
@@ -95,7 +96,7 @@ $home = [
         ln_con('ln-wall', $panels),
         ln_con('ln-caption', [
             ln_heading('Safety check & tune', 'p', 'ln-caption__title'),
-            ln_text('<p>On the stand: ' . $services['safety-check-tune']['ticket'] . '</p>', 'ln-caption__meta'),
+            ln_text('<p>On the stand: ' . $ticket_for('safety-check-tune') . '</p>', 'ln-caption__meta'),
             ln_button('Book this job', '/services/safety-check-tune/', 'ln-caption__link'),
         ]),
     ], ['html_tag' => 'section']),
@@ -202,7 +203,7 @@ foreach ($services as $slug => $s) {
             ln_con('ln-stack', [
                 ln_heading($s['name'], 'h2'),
                 ln_text('<p>' . $s['lede'] . '</p>'),
-                ln_heading(($slug === 'wheel-true-build' ? 'From ' : '') . $money($s['price']), 'p', 'ln-price-big'),
+                ln_heading(($slug === 'wheel-true-build' ? 'From ' : '') . $price($slug), 'p', 'ln-price-big'),
                 ln_button('See what is included', '/services/' . $slug . '/', 'ln-btn'),
             ]),
         ]),
@@ -222,7 +223,7 @@ foreach ($services as $slug => $s) {
             ln_con('ln-stack', [
                 ln_heading($s['name'], 'h1', 'ln-hero__title'),
                 ln_text('<p>' . $s['lede'] . '</p>', 'ln-intro'),
-                ln_heading(($slug === 'wheel-true-build' ? 'From ' : '') . $money($s['price']), 'p', 'ln-price-big'),
+                ln_heading(($slug === 'wheel-true-build' ? 'From ' : '') . $price($slug), 'p', 'ln-price-big'),
                 ln_text('<p>' . $s['time'] . '. ' . 'Book online, pay at the counter when you collect.' . '</p>' . ($slug === 'flat-fix-tyres' ? '<p class="ln-walkin"><strong>Flat right now?</strong> Walk in Tuesday to Friday 8 am to 6 pm or Saturday 9 am to 4 pm, no booking needed. Book a slot below only if you want a set time.</p>' : '')),
                 ln_button('Book a drop-off', '#book', 'ln-btn'),
             ]),
@@ -259,7 +260,7 @@ foreach ($services as $slug => $s) {
         ], 'ln-light'),
     ];
     ln_save_page($slug, $s['name'], $page, [
-        'title' => $s['name'] . ' in Davis, CA · ' . $money($s['price']) . ' · Loosenut Bike Clinic',
+        'title' => $s['name'] . ' in Davis, CA · %ln_price% · Loosenut Bike Clinic',
         'description' => $s['short'] . ' ' . $s['time'] . '. Book a drop-off at 412 G Street, Davis online.',
         'keyword' => strtolower($s['name']) . ' Davis',
     ], $hub_id);

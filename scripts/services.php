@@ -9,7 +9,7 @@ return [
         'image' => 'workshop-stand',
         'short' => 'Gears, brakes, wheels and bolts set right in one visit.',
         'time' => 'Same day if in by 9 am',
-        'ticket' => '$89. Most bikes ready the same day.',
+        'ticket' => '%price%. Most bikes ready the same day.',
         'lede' => 'The service most bikes need once or twice a year: everything that moves gets checked, adjusted and tightened, and we tell you what is wearing out before it fails.',
         'includes' => [
             'Gears indexed so every shift lands first time',
@@ -34,7 +34,7 @@ return [
         'image' => 'workbench',
         'short' => 'Stripped to the frame, cleaned, regreased and rebuilt.',
         'time' => 'Three working days',
-        'ticket' => '$249. Back in three working days.',
+        'ticket' => '%price%. Back in three working days.',
         'lede' => 'For a bike that has done years of commuting, or one that has sat in a garage since college. We take it down to the bare frame, clean every part in the parts washer and build it back up.',
         'includes' => [
             'Bike stripped to the frame and the frame cleaned and checked for cracks',
@@ -58,7 +58,7 @@ return [
         'image' => 'truing-stand',
         'short' => 'Wobbles taken out in the truing stand, or a new wheel laced by hand.',
         'time' => 'Same day for a true',
-        'ticket' => 'From $35 a wheel.',
+        'ticket' => 'From %price% a wheel.',
         'lede' => 'A wheel that rubs the brake or thumps as it turns is usually a few loose spokes away from being straight again. Dev trues wheels by hand in the stand and builds new ones to order.',
         'includes' => [
             'Wheel trued side to side and round in the stand',
@@ -81,7 +81,7 @@ return [
         'image' => 'fixed-flat',
         'short' => 'New tube fitted and the thorn that did it found and pulled out.',
         'time' => 'While you wait, about 20 minutes',
-        'ticket' => '$25 with a new tube.',
+        'ticket' => '%price% with a new tube.',
         'lede' => 'Most flats in Davis between May and October are goatheads, the thorns of puncture vine. We fit a new tube, run a finger around the inside of the tire to find the thorn, and pull it out so it does not happen again tomorrow.',
         'includes' => [
             'New standard inner tube, included',
@@ -104,7 +104,7 @@ return [
         'image' => 'disc-brake',
         'short' => 'Rim or disc brakes set up so they stop hard and stop quietly.',
         'time' => 'Same day',
-        'ticket' => '$65 for both wheels.',
+        'ticket' => '%price% for both wheels.',
         'lede' => 'Squealing, rubbing or a lever that goes all the way to the bar: brakes are the one job we never put off. Rim, mechanical disc or hydraulic, front and back.',
         'includes' => [
             'Pads checked and replaced if worn or soaked in oil (pads extra)',
@@ -127,7 +127,7 @@ return [
         'image' => 'cassette',
         'short' => 'Chain, cassette and chainrings cleaned, measured and lubed.',
         'time' => 'Same day',
-        'ticket' => '$75. Quieter gears by the evening.',
+        'ticket' => '%price%. Quieter gears by the evening.',
         'lede' => 'A grimy drivetrain wears itself out. We take the chain, cassette and chainrings off, clean them properly and tell you honestly which ones still have miles left.',
         'includes' => [
             'Chain, cassette and chainrings removed and degreased',
@@ -149,7 +149,7 @@ return [
         'image' => 'ebike',
         'short' => 'A full tune plus motor diagnostics and a battery health report.',
         'time' => 'Next working day',
-        'ticket' => '$129 with a battery report.',
+        'ticket' => '%price% with a battery report.',
         'lede' => 'E-bikes are heavier and faster than the bikes most shops were set up for. We service Bosch, Shimano Steps, Brose and Bafang systems, and we tell you how much life is left in the battery.',
         'includes' => [
             'Everything in the safety check & tune',
