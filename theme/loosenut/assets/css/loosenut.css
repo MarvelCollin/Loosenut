@@ -402,3 +402,10 @@ html.ln-motion{scroll-behavior:auto}
 .ln-pin__run{display:none}
 .ln-pin.is-3d>.ln-hero{position:sticky;top:var(--ln-top-h,0px)}
 .ln-pin.is-3d>.ln-pin__run{display:block;height:var(--ln-travel,0px)}
+@media (min-width:901px) and (min-height:560px){
+  .ln-motion:not(.ln-list) .ln .ln-hero{height:calc(100svh - var(--ln-top-h,72px))}
+  .ln-motion:not(.ln-list) .ln .ln-hero .ln-hero__intro{flex:0 0 auto;padding-top:clamp(1rem,2.6svh,2.25rem);padding-bottom:clamp(.75rem,2svh,1.5rem)}
+  .ln-motion:not(.ln-list) .ln .ln-hero .ln-hero__title .elementor-heading-title{font-size:clamp(2.9rem,min(6.2vw,10svh),7rem)}
+  .ln-motion:not(.ln-list) .ln-hero .ln-wall:not(.is-3d){height:auto;min-height:0;flex:1 1 0}
+  .ln-motion:not(.ln-list) .ln-stage.is-3d{height:auto;min-height:0;flex:1 1 0}
+}

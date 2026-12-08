@@ -4,6 +4,7 @@
   const ScrollTrigger = window.ScrollTrigger;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const fitHero = window.matchMedia('(min-width: 901px) and (min-height: 560px)');
   const inEditor = document.body.classList.contains('elementor-editor-active') || window.location.search.includes('elementor-preview');
   const motion = root.classList.contains('ln-motion') && !reduce.matches && !!gsap && !!ScrollTrigger && !inEditor;
 
@@ -132,7 +133,7 @@
     hero.parentElement.insertBefore(pin, hero);
     pin.append(hero, run);
     const intro = hero.querySelector('.ln-hero__intro');
-    const heroTop = () => (header ? header.offsetHeight : 0) - (intro ? intro.offsetHeight : 0);
+    const heroTop = () => (header ? header.offsetHeight : 0) - (fitHero.matches || !intro ? 0 : intro.offsetHeight);
     const travel = () => Math.round(window.innerHeight * (finePointer.matches ? 0.28 : 0.16) * (count - 1));
     const placePin = () => {
       hero.style.top = heroTop() + 'px';
