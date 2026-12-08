@@ -115,7 +115,7 @@ $home = [
             ln_html($ticket, 'ln-ticket-widget'),
             ln_con('ln-stack', [
                 ln_heading('How a drop-off works', 'h2'),
-                ln_text('<p>Two repair stands and one long bench, so we book two bikes every half hour from 8 to 11 in the morning, Tuesday to Saturday. That keeps the morning queue short and gets most bikes back out the same afternoon.</p><p>Bigger jobs like an overhaul take three working days, and we tell you which day when you book.</p>'),
+                ln_text('<p>We book one bike per repair stand every half hour, and drop-offs run [ln_dropoff_hours]. That keeps the morning queue short and gets most bikes back out the same afternoon.</p><p>Bigger jobs like an overhaul take three working days, and we tell you which day when you book.</p>'),
                 ln_button('Choose a time', '/book/', 'ln-btn'),
             ]),
         ]),
@@ -173,7 +173,7 @@ $home = [
         ln_con('ln-split', [
             ln_con('ln-stack', [
                 ln_heading('Not sure what it needs?', 'h2'),
-                ln_text('<p>Tell us what the bike is doing and we reply with a price, usually the same working day. Or call <a href="tel:+15305550148">(530) 555-0148</a>, Tuesday to Saturday.</p>'),
+                ln_text('<p>Tell us what the bike is doing and we reply with a price, usually the same working day. Or call <a href="tel:+15305550148">(530) 555-0148</a> during the hours below.</p>'),
                 ln_short('[ln_hours]'),
             ]),
             ln_con('ln-tag', [ln_short($form)]),
@@ -224,7 +224,7 @@ foreach ($services as $slug => $s) {
                 ln_heading($s['name'], 'h1', 'ln-hero__title'),
                 ln_text('<p>' . $s['lede'] . '</p>', 'ln-intro'),
                 ln_heading(($slug === 'wheel-true-build' ? 'From ' : '') . $price($slug), 'p', 'ln-price-big'),
-                ln_text('<p>' . $s['time'] . '. ' . 'Book online, pay at the counter when you collect.' . '</p>' . ($slug === 'flat-fix-tyres' ? '<p class="ln-walkin"><strong>Flat right now?</strong> Walk in Tuesday to Friday 8 am to 6 pm or Saturday 9 am to 4 pm, no booking needed. Book a slot below only if you want a set time.</p>' : '')),
+                ln_text('<p>' . $s['time'] . '. ' . 'Book online, pay at the counter when you collect.' . '</p>' . ($slug === 'flat-fix-tyres' ? '<p class="ln-walkin"><strong>Flat right now?</strong> Walk in [ln_shop_hours], no booking needed. Book a slot below only if you want a set time.</p>' : '')),
                 ln_button('Book a drop-off', '#book', 'ln-btn'),
             ]),
             ln_image(ln_media($s['image']), 'ln-figure ln-reveal ln-tall', 'large'),
@@ -245,7 +245,7 @@ foreach ($services as $slug => $s) {
             ln_con('ln-book-sec', [
                 ln_con('ln-stack ln-sticky', [
                     ln_heading('Book a drop-off', 'h2'),
-                    ln_text('<p>Bring the bike to 412 G Street at the time you choose. Drop-offs run from 8 to 11 am Tuesday to Friday and 9 am to noon on Saturday.</p><p>Free to move or cancel up to 24 hours before. <a href="/booking-terms/">Booking terms</a>.</p>'),
+                    ln_text('<p>Bring the bike to 412 G Street at the time you choose. Drop-offs run [ln_dropoff_hours].</p><p>Free to move or cancel up to 24 hours before. <a href="/booking-terms/">Booking terms</a>.</p>'),
                 ]),
                 ln_short('[ln_booking service="' . $slug . '"]'),
             ]),

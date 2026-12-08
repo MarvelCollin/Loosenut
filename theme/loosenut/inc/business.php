@@ -15,11 +15,11 @@ function ln_business(): array
         'email'     => 'shop@loosenut.test',
         'lat'       => 38.5462,
         'lng'       => -121.7405,
-        'hours'     => [
+        'hours'     => class_exists('LN_Booking_Schedule') ? LN_Booking_Schedule::hours_lines() : [
             ['Tuesday to Friday', '8:00 am to 6:00 pm'],
             ['Saturday', '9:00 am to 4:00 pm'],
             ['Sunday and Monday', 'Closed'],
         ],
-        'dropoff'   => 'Drop-offs from 8:00 to 11:00 am, Saturdays 9:00 am to noon',
+        'dropoff'   => 'Drop-offs ' . (class_exists('LN_Booking_Schedule') ? LN_Booking_Schedule::dropoff_text() : 'Tuesday to Friday 8:00 to 11:00 am and Saturday 9:00 am to noon'),
     ];
 }

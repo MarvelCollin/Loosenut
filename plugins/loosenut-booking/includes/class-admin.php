@@ -18,7 +18,12 @@ final class LN_Booking_Admin
 
     public static function styles(): void
     {
-        if (($_GET['page'] ?? '') !== 'ln-bookings') {
+        $page = $_GET['page'] ?? '';
+        if ($page === 'ln-booking-settings') {
+            echo '<style>.ln-adm-week td,.ln-adm-week th{padding:6px 10px 6px 0;vertical-align:middle}.ln-adm-week input[type=time]{width:8.5em}.ln-adm-week tr:has(input[type=checkbox]:not(:checked)) input[type=time]{opacity:.45}.ln-adm-week thead th{font-weight:600}@media (max-width:782px){.ln-adm-week thead{display:none}.ln-adm-week tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-bottom:18px}.ln-adm-week th[scope=row],.ln-adm-week td:first-of-type{grid-column:1/-1;padding:0}.ln-adm-week td{display:block;padding:0}.ln-adm-week td[data-label]::before{content:attr(data-label);display:block;margin-bottom:2px;font-size:13px;color:#50575e}.ln-adm-week input[type=time]{width:100%}}</style>';
+            return;
+        }
+        if ($page !== 'ln-bookings') {
             return;
         }
         echo '<style>.ln-adm-day th{background:#f0f0f1;font-size:14px}.ln-adm-day .ln-adm-count{font-weight:400;color:#50575e;margin-left:.5em}.ln-adm-status{display:inline-block;padding:1px 8px;border-radius:2px;background:#e5f5e8;color:#1d6b34}.ln-adm-status.is-cancelled{background:#fbeaea;color:#8a1f11}.ln-adm-full{color:#8a1f11;font-weight:600}</style>';
@@ -109,17 +114,48 @@ final class LN_Booking_Admin
         $dates = implode("
 ", LN_Booking_Schedule::closed_dates());
         echo '<div class="wrap"><h1>Booking settings</h1>';
-        if (isset($_GET['saved'])) {
-            echo '<div class="notice notice-success"><p>Saved. The booking forms show the change straight away.</p></div>';
+        $problems = get_transient('ln_booking_settings_problems_' . get_current_user_id());
+        if ($problems) {
+            delete_transient('ln_booking_settings_problems_' . get_current_user_id());
+            echo '<div class="notice notice-error"><p>' . esc_html(implode(' ', $problems)) . '</p></div>';
+        } elseif (isset($_GET['saved'])) {
+            echo '<div class="notice notice-success"><p>Saved. The booking forms, the footer, the service pages and the Google opening hours all show the change straight away.</p></div>';
         }
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         wp_nonce_field('ln_booking_settings');
         echo '<input type="hidden" name="action" value="ln_booking_settings"><table class="form-table" role="presentation">';
         echo '<tr><th scope="row"><label for="ln-stands">Repair stands</label></th><td><input id="ln-stands" name="stands" type="number" min="1" max="6" value="' . (int) LN_Booking_Schedule::stands() . '" class="small-text"><p class="description">How many bikes can be dropped off in the same half hour.</p></td></tr>';
+        echo '<tr><th scope="row">Opening hours</th><td><table class="ln-adm-week"><thead><tr><th scope="col">Day</th><th scope="col">Open</th><th scope="col">Shop opens</th><th scope="col">Shop closes</th><th scope="col">First drop-off</th><th scope="col">Last drop-off</th></tr></thead><tbody>';
+        $week = LN_Booking_Schedule::week();
+        foreach (LN_Booking_Schedule::DAY_NAMES as $day => $name) {
+            $row = $week[$day] ?: (LN_Booking_Schedule::DEFAULT_WEEK[$day] ?: ['09:00', '17:00', '09:00', '11:00']);
+            printf('<tr><th scope="row">%s</th><td><label><input type="checkbox" name="week[%d][open]" value="1"%s> Open</label></td>', esc_html($name), $day, checked((bool) $week[$day], true, false));
+            foreach (['opens', 'closes', 'from', 'to'] as $i => $field) {
+                $label = ['Shop opens', 'Shop closes', 'First drop-off', 'Last drop-off'][$i];
+                printf('<td data-label="%s"><input type="time" step="1800" name="week[%d][%s]" value="%s" aria-label="%s, %s"></td>', esc_attr($label), $day, $field, esc_attr($row[$i]), esc_attr($name), esc_attr(strtolower($label)));
+            }
+            echo '</tr>';
+        }
+        echo '</tbody></table><p class="description">Drop-off slots run every half hour from the first to the last drop-off time, inside shop hours. Customers can book from two hours ahead.</p></td></tr>';
         echo '<tr><th scope="row"><label for="ln-closed">Closed days</label></th><td><textarea id="ln-closed" name="closed" rows="8" class="regular-text code">' . esc_textarea($dates) . '</textarea><p class="description">One date per line, as YYYY-MM-DD. No drop-off slots are offered on these days.</p></td></tr>';
         echo '</table>';
         submit_button('Save settings');
         echo '</form></div>';
+    }
+
+    private static function sync_rank_math(): void
+    {
+        $titles = get_option('rank-math-options-titles');
+        if (!is_array($titles)) {
+            return;
+        }
+        $titles['opening_hours'] = [];
+        foreach (LN_Booking_Schedule::week() as $day => $row) {
+            if ($row) {
+                $titles['opening_hours'][] = ['day' => LN_Booking_Schedule::DAY_NAMES[$day], 'time' => $row[0] . '-' . $row[1]];
+            }
+        }
+        update_option('rank-math-options-titles', $titles);
     }
 
     public static function save(): void
@@ -138,9 +174,29 @@ final class LN_Booking_Admin
         }
         $dates = array_values(array_unique($dates));
         sort($dates);
+        $week = LN_Booking_Schedule::week();
+        $problems = [];
+        foreach (LN_Booking_Schedule::DAY_NAMES as $day => $name) {
+            $posted = (array) wp_unslash($_POST['week'][$day] ?? []);
+            if (empty($posted['open'])) {
+                $week[$day] = null;
+                continue;
+            }
+            $row = array_map(fn($field) => sanitize_text_field((string) ($posted[$field] ?? '')), ['opens', 'closes', 'from', 'to']);
+            if (LN_Booking_Schedule::valid_day($row)) {
+                $week[$day] = $row;
+            } else {
+                $problems[] = $name . ' was not changed: the shop must open before it closes, and drop-offs must start and end inside shop hours.';
+            }
+        }
+        update_option('ln_booking_week', $week);
+        self::sync_rank_math();
+        if ($problems) {
+            set_transient('ln_booking_settings_problems_' . get_current_user_id(), $problems, 120);
+        }
         update_option('ln_booking_stands', $stands);
         update_option('ln_booking_closed_dates', $dates);
-        do_action('cache_enabler_clear_site_cache');
+        LN_Booking_Form::refresh_site();
         wp_safe_redirect(add_query_arg(['page' => 'ln-booking-settings', 'saved' => 1], admin_url('admin.php')));
         exit;
     }

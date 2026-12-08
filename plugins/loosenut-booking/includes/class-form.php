@@ -8,6 +8,8 @@ final class LN_Booking_Form
     {
         add_shortcode('ln_booking', [self::class, 'render']);
         add_shortcode('ln_service_price', [self::class, 'price']);
+        add_shortcode('ln_shop_hours', fn() => esc_html(LN_Booking_Schedule::shop_hours_text()));
+        add_shortcode('ln_dropoff_hours', fn() => esc_html(LN_Booking_Schedule::dropoff_text()));
         add_action('woocommerce_update_product', [self::class, 'refresh_pages']);
         add_action('rank_math/vars/register_extra_replacements', function () {
             rank_math_register_var_replacement('ln_price', [
@@ -95,9 +97,13 @@ final class LN_Booking_Form
 
     public static function refresh_pages(int $product_id): void
     {
-        if (get_post_meta($product_id, '_ln_service', true) !== 'yes') {
-            return;
+        if (get_post_meta($product_id, '_ln_service', true) === 'yes') {
+            self::refresh_site();
         }
+    }
+
+    public static function refresh_site(): void
+    {
         if (class_exists('\Elementor\Plugin')) {
             \Elementor\Plugin::$instance->files_manager->clear_cache();
         }
