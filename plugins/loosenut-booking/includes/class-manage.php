@@ -111,7 +111,7 @@ final class LN_Booking_Manage
                 continue;
             }
             if (!self::changeable($row)) {
-                $out .= '<p class="ln-manage__state">Less than ' . esc_html(self::cutoff_text()) . ' to go, so this one can no longer be changed online. Call <a href="tel:' . esc_attr(preg_replace('/[^0-9+]/', '', self::phone())) . '">' . esc_html(self::phone()) . '</a> and we will sort it out.</p></article>';
+                $out .= '<p class="ln-manage__state">Less than ' . esc_html(self::cutoff_text()) . ' to go, so this one can no longer be changed online. Call <a href="tel:' . esc_attr(function_exists('ln_business') ? ln_business()['phone_e164'] : '') . '">' . esc_html(self::phone()) . '</a> and we will sort it out.</p></article>';
                 continue;
             }
             if ($days === null) {

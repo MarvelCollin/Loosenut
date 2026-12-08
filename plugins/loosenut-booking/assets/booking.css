@@ -73,3 +73,4 @@
 .ln-manage__danger:focus-visible{outline:3px solid var(--ln-accent);outline-offset:3px}
 .ln-manage__links{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;margin:.5rem 0 0}
 .ln .ln-manage .ln-manage__link{color:var(--ln-accent);font-family:var(--ln-display);text-transform:uppercase;font-size:1.2rem;text-underline-offset:.2em}
+.ln .ln-manage__state a{color:var(--ln-fg);text-decoration:underline}
