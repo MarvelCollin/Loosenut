@@ -164,7 +164,7 @@
     const track = document.createElement('div');
     track.className = 'ln-wall__track';
     const step = 360 / count;
-    const state = { angle: 0, offset: 0, scroll: 0, current: -1, geometry: null, trigger: null, ticking: false, free: false };
+    const state = { angle: 0, offset: 0, scroll: 0, current: -1, geometry: null, trigger: null, ticking: false, free: false, lag: 0, pending: null };
 
     function geometry() {
       const width = wall.clientWidth || window.innerWidth;
@@ -231,7 +231,8 @@
     function render() {
       const g = state.geometry;
       if (!g || !wall.classList.contains('is-3d')) return;
-      const shown = state.free ? state.angle : dwell(state.angle);
+      const calm = Math.max(0, 1 - state.lag / (step * 0.5));
+      const shown = state.free ? state.angle : state.angle + (dwell(state.angle) - state.angle) * calm;
       items.forEach((item, i) => {
         const a = wrap(i * step - shown);
         const abs = Math.abs(a);
@@ -298,6 +299,15 @@
         writeCaption(item);
         return;
       }
+      state.pending = item;
+      if (state.lag < step * 0.35) flushCaption();
+    }
+
+    function flushCaption() {
+      const item = state.pending;
+      if (!item) return;
+      state.pending = null;
+      clearTimeout(captionTimer);
       captionTimer = setTimeout(() => {
         caption.classList.toggle('is-live', motion);
         writeCaption(item);
@@ -322,18 +332,30 @@
       const diff = target - state.angle;
       if (Math.abs(diff) < 0.02) {
         state.angle = target;
+        state.lag = 0;
         render();
+        if (caption) caption.classList.remove('is-spinning');
+        flushCaption();
         state.ticking = false;
         return;
       }
-      state.angle += diff * 0.14;
+      const now = performance.now();
+      const frames = Math.min(3, Math.max(1, (now - (state.last || now - 16.7)) / 16.7));
+      state.last = now;
+      const limit = step * 0.2 * frames;
+      state.angle += Math.max(-limit, Math.min(limit, diff * Math.min(0.4, 0.14 * frames)));
+      state.lag = Math.abs(target - state.angle);
       render();
+      const spinning = state.lag >= step * 0.35;
+      if (caption && caption.classList.contains('is-spinning') !== spinning) caption.classList.toggle('is-spinning', spinning);
+      if (!spinning) flushCaption();
       requestAnimationFrame(tick);
     }
 
     function kick() {
       if (state.ticking) return;
       state.ticking = true;
+      state.last = 0;
       requestAnimationFrame(tick);
     }
 
@@ -430,6 +452,11 @@
       pin.classList.add('is-3d');
       placePin();
       applyGeometry();
+      wall.querySelectorAll('.ln-panel img').forEach((img) => {
+        img.loading = 'eager';
+        img.decoding = 'sync';
+        if (img.decode) img.decode().catch(() => {});
+      });
       state.trigger = ScrollTrigger.create({
         trigger: pin,
         start: () => 'top top+=' + heroTop(),
@@ -466,6 +493,7 @@
         item.far = undefined;
       });
       clearTimeout(captionTimer);
+      state.pending = null;
       state.current = -1;
       wall.removeAttribute('tabindex');
       wall.removeAttribute('role');

@@ -431,3 +431,4 @@ html.ln-motion{scroll-behavior:auto}
 .ln .ln-lost__jobs a:hover{color:var(--ln-hivis);padding-left:.4rem}
 .ln .ln-lost__jobs a span:last-child{font-family:var(--ln-display);font-weight:800}
 .ln .ln-lost__small{color:var(--ln-dim);margin:0}
+.ln .ln-caption{transition:opacity .18s ease}.ln .ln-caption.is-spinning{opacity:.35}
