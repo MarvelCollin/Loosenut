@@ -40,3 +40,9 @@
 .ln-book__slots[hidden]{display:none}
 .ln-book__daylist{scrollbar-width:thin;scrollbar-color:var(--ln-step-2) transparent}
 .ln-book__hint--lead{margin:-.5rem 0 .9rem}
+.ln-book__error[hidden]{display:none}
+.ln-book__field input[aria-invalid]{border-color:var(--ln-alert)}
+.ln-book__notices ul{list-style:none;margin:0;padding:1rem 1.1rem;background:var(--ln-step);border-left:4px solid var(--ln-alert)}
+.ln-book__notices li{margin:0}
+.ln-book__notices li+li{margin-top:.4rem}
+@media (max-width:600px){.ln-book__daylist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;padding-bottom:0}.ln-book__day{min-width:0}}

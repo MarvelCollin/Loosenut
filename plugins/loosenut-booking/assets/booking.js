@@ -26,19 +26,36 @@
         }
       }
     });
+    form.noValidate = true;
+    const say = (name, text) => {
+      const note = form.querySelector('[data-ln-error="' + name + '"]');
+      if (!note) return;
+      note.textContent = text;
+      note.hidden = !text;
+    };
+    form.addEventListener('change', (event) => {
+      if (event.target.name === 'ln_slot') say('slot', '');
+    });
+    form.addEventListener('input', (event) => {
+      if (event.target.name === 'ln_bike' && event.target.value.trim()) {
+        say('bike', '');
+        event.target.removeAttribute('aria-invalid');
+      }
+    });
     form.addEventListener('submit', (event) => {
-      if (!form.querySelector('input[name="ln_slot"]:checked')) {
-        event.preventDefault();
+      const bike = form.querySelector('input[name="ln_bike"]');
+      const slotMissing = !form.querySelector('input[name="ln_slot"]:checked');
+      const bikeMissing = bike && !bike.value.trim();
+      say('slot', slotMissing ? 'Pick a drop-off time to continue.' : '');
+      say('bike', bikeMissing ? 'Tell us which bike you are bringing.' : '');
+      if (bike) bike.toggleAttribute('aria-invalid', !!bikeMissing);
+      if (!slotMissing && !bikeMissing) return;
+      event.preventDefault();
+      if (slotMissing) {
         const first = form.querySelector('.ln-book__slots:not([hidden]) input:not(:disabled)');
         if (first) first.focus();
-        let note = form.querySelector('.ln-book__error');
-        if (!note) {
-          note = document.createElement('p');
-          note.className = 'ln-book__error';
-          note.setAttribute('role', 'alert');
-          form.querySelector('.ln-book__times').append(note);
-        }
-        note.textContent = 'Pick a drop-off time to continue.';
+      } else if (bike) {
+        bike.focus();
       }
     });
   });

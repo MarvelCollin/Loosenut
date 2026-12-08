@@ -38,6 +38,32 @@ final class LN_Booking_Form
         return (float) $product->get_meta('_ln_deposit');
     }
 
+    public static function online_payment(): bool
+    {
+        if (!WC()->payment_gateways()) {
+            return false;
+        }
+        $offline = ['cod', 'cheque', 'bacs'];
+        foreach (WC()->payment_gateways()->get_available_payment_gateways() as $id => $gateway) {
+            if (!in_array($id, $offline, true)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static function remembered(): array
+    {
+        if (!WC()->session) {
+            return [];
+        }
+        $form = WC()->session->get('ln_form');
+        if ($form) {
+            WC()->session->set('ln_form', null);
+        }
+        return is_array($form) ? $form : [];
+    }
+
     public static function price(array $atts): string
     {
         $product = self::product_for((string) ($atts['service'] ?? ''));
@@ -52,8 +78,19 @@ final class LN_Booking_Form
         if (!$services) {
             return '';
         }
+        if (!defined('DONOTCACHEPAGE')) {
+            define('DONOTCACHEPAGE', true);
+        }
+        nocache_headers();
         wp_enqueue_style('ln-booking');
         wp_enqueue_script('ln-booking');
+        $online = self::online_payment();
+        $old = self::remembered();
+        $notices = function_exists('wc_print_notices') ? wc_print_notices(true) : '';
+        $back = (string) get_permalink();
+        if ($chosen) {
+            $back .= '#book';
+        }
 
         $days = LN_Booking_Schedule::open_days();
         $first = reset($days);
@@ -64,6 +101,10 @@ final class LN_Booking_Form
         ob_start();
         ?>
         <form class="ln-book" method="post" action="<?php echo esc_url(wc_get_cart_url()); ?>" data-ln-booking>
+            <input type="hidden" name="ln_back" value="<?php echo esc_url($back); ?>">
+            <?php if ($notices) : ?>
+                <div class="ln-book__notices" role="alert"><?php echo wp_kses_post($notices); ?></div>
+            <?php endif; ?>
             <?php if ($chosen) : ?>
                 <input type="hidden" name="add-to-cart" value="<?php echo esc_attr($chosen->get_id()); ?>">
             <?php else : ?>
@@ -71,7 +112,7 @@ final class LN_Booking_Form
                     <legend>Which job?</legend>
                     <?php foreach ($services as $i => $service) : ?>
                         <label class="ln-book__job">
-                            <input type="radio" name="add-to-cart" value="<?php echo esc_attr($service->get_id()); ?>" required <?php checked($i, 0); ?>
+                            <input type="radio" name="add-to-cart" value="<?php echo esc_attr($service->get_id()); ?>" required <?php checked(isset($old['product']) ? (int) $old['product'] === $service->get_id() : $i === 0); ?>
                                 data-price="<?php echo esc_attr($service->get_price()); ?>" data-deposit="<?php echo esc_attr(self::deposit($service)); ?>">
                             <span class="ln-book__job-name"><?php echo esc_html($service->get_name()); ?></span>
                             <span class="ln-book__job-price"><?php echo wp_kses_post(wc_price($service->get_price())); ?></span>
@@ -97,6 +138,7 @@ final class LN_Booking_Form
             <fieldset class="ln-book__group ln-book__times">
                 <legend>Drop-off time</legend>
                 <p class="ln-book__hint ln-book__hint--lead">Two repair stands, so two bikes per half hour.</p>
+                <p class="ln-book__error" data-ln-error="slot" role="alert" hidden></p>
                 <?php foreach ($days as $date => $slots) : ?>
                     <div class="ln-book__slots" data-day="<?php echo esc_attr($date); ?>">
                         <p class="ln-book__slots-day"><?php echo esc_html(wp_date('l j F', strtotime($date . ' 12:00'))); ?></p>
@@ -114,9 +156,15 @@ final class LN_Booking_Form
             </fieldset>
 
             <?php $deposit = $chosen ? self::deposit($chosen) : self::deposit($services[0]); ?>
-            <?php if ($chosen && $deposit <= 0) : ?>
+            <?php if (!$online || ($chosen && $deposit <= 0)) : ?>
                 <input type="hidden" name="ln_pay" value="full">
-                <p class="ln-book__group ln-book__paynote">You pay <?php echo wp_kses_post(wc_price($chosen->get_price())); ?> at checkout, online or at the counter when you drop off.</p>
+                <p class="ln-book__group ln-book__paynote">
+                    <?php if (!$online) : ?>
+                        Nothing to pay now. You pay <?php echo $chosen ? wp_kses_post(wc_price($chosen->get_price())) : 'the job price'; ?> at the counter when you collect the bike.
+                    <?php else : ?>
+                        You pay <?php echo wp_kses_post(wc_price($chosen->get_price())); ?> online at checkout.
+                    <?php endif; ?>
+                </p>
             <?php else : ?>
             <fieldset class="ln-book__group ln-book__pay">
                 <legend>How much to pay now</legend>
@@ -134,12 +182,13 @@ final class LN_Booking_Form
             <div class="ln-book__group ln-book__fields">
                 <p class="ln-book__field">
                     <label for="<?php echo esc_attr($uid); ?>-bike">Your bike</label>
-                    <input id="<?php echo esc_attr($uid); ?>-bike" type="text" name="ln_bike" required maxlength="120" autocomplete="off" aria-describedby="<?php echo esc_attr($uid); ?>-bike-help">
+                    <input id="<?php echo esc_attr($uid); ?>-bike" type="text" name="ln_bike" required maxlength="120" autocomplete="off" aria-describedby="<?php echo esc_attr($uid); ?>-bike-help" value="<?php echo esc_attr($old['bike'] ?? ''); ?>">
                     <span id="<?php echo esc_attr($uid); ?>-bike-help" class="ln-book__help">Make and model, for example Trek FX 2 or a blue Schwinn cruiser.</span>
+                    <span class="ln-book__error" data-ln-error="bike" role="alert" hidden></span>
                 </p>
                 <p class="ln-book__field">
                     <label for="<?php echo esc_attr($uid); ?>-notes">Anything we should know <span class="ln-book__optional">(optional)</span></label>
-                    <textarea id="<?php echo esc_attr($uid); ?>-notes" name="ln_notes" rows="3" maxlength="600"></textarea>
+                    <textarea id="<?php echo esc_attr($uid); ?>-notes" name="ln_notes" rows="3" maxlength="600"><?php echo esc_textarea($old['notes'] ?? ''); ?></textarea>
                 </p>
             </div>
 

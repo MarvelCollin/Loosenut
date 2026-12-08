@@ -9,6 +9,9 @@ final class LN_Booking_Cart
         add_filter('woocommerce_add_to_cart_validation', [self::class, 'validate'], 10, 3);
         add_filter('woocommerce_add_cart_item_data', [self::class, 'item_data'], 10, 2);
         add_filter('woocommerce_add_to_cart_redirect', [self::class, 'redirect']);
+        add_action('wp_loaded', [self::class, 'bounce'], 21);
+        add_filter('woocommerce_hidden_order_itemmeta', [self::class, 'hidden_meta']);
+        add_filter('woocommerce_order_item_get_formatted_meta_data', [self::class, 'formatted_meta']);
         add_action('woocommerce_before_calculate_totals', [self::class, 'prices'], 20);
         add_filter('woocommerce_get_item_data', [self::class, 'display'], 10, 2);
         add_action('woocommerce_after_checkout_validation', [self::class, 'recheck'], 10, 2);
@@ -36,15 +39,50 @@ final class LN_Booking_Cart
         return $value ? LN_Booking_Schedule::parse($value) : null;
     }
 
+    private static bool $refused = false;
+
     private static function in_cart(string $key): int
     {
         $count = 0;
         foreach (WC()->cart ? WC()->cart->get_cart() : [] as $item) {
             if (($item['ln_slot'] ?? '') === $key) {
-                $count++;
+                $count += max(1, (int) ($item['quantity'] ?? 1));
             }
         }
         return $count;
+    }
+
+    private static function posted_bike(): string
+    {
+        return isset($_POST['ln_bike']) ? mb_substr(trim(sanitize_text_field(wp_unslash($_POST['ln_bike']))), 0, 120) : '';
+    }
+
+    private static function same_booking(int $product_id, string $bike): array
+    {
+        $found = [];
+        foreach (WC()->cart ? WC()->cart->get_cart() : [] as $cart_key => $item) {
+            if ((int) $item['product_id'] === $product_id && !empty($item['ln_slot']) && mb_strtolower($item['ln_bike'] ?? '') === mb_strtolower($bike)) {
+                $found[$cart_key] = $item['ln_slot'];
+            }
+        }
+        return $found;
+    }
+
+    private static function refuse(string $message, int $product_id): bool
+    {
+        self::$refused = true;
+        wc_add_notice($message, 'error');
+        if (WC()->session) {
+            if (!WC()->session->has_session()) {
+                WC()->session->set_customer_session_cookie(true);
+            }
+            WC()->session->set('ln_form', [
+                'product' => $product_id,
+                'bike'    => self::posted_bike(),
+                'notes'   => isset($_POST['ln_notes']) ? mb_substr(trim(sanitize_textarea_field(wp_unslash($_POST['ln_notes']))), 0, 600) : '',
+            ]);
+        }
+        return false;
     }
 
     public static function validate(bool $passed, int $product_id, int $quantity): bool
@@ -52,21 +90,49 @@ final class LN_Booking_Cart
         if (!self::is_service($product_id)) {
             return $passed;
         }
+        if ($quantity !== 1) {
+            return self::refuse('One booking holds one bike. Book each bike on its own.', $product_id);
+        }
         $slot = self::requested_slot();
         if (!$slot || !LN_Booking_Schedule::is_offered($slot)) {
-            wc_add_notice('Please choose a drop-off time from the list.', 'error');
-            return false;
+            return self::refuse('Please choose a drop-off time from the list.', $product_id);
         }
-        if (LN_Booking_Store::free_stands($slot) - self::in_cart(LN_Booking_Schedule::key($slot)) < 1) {
-            wc_add_notice('Sorry, both repair stands were just taken for ' . LN_Booking_Schedule::label($slot) . '. Please pick another time.', 'error');
-            return false;
-        }
-        $bike = isset($_POST['ln_bike']) ? trim(sanitize_text_field(wp_unslash($_POST['ln_bike']))) : '';
+        $bike = self::posted_bike();
         if ($bike === '') {
-            wc_add_notice('Please tell us which bike you are bringing.', 'error');
-            return false;
+            return self::refuse('Please tell us which bike you are bringing.', $product_id);
+        }
+        $key = LN_Booking_Schedule::key($slot);
+        $replaced = self::same_booking($product_id, $bike);
+        $held = self::in_cart($key) - count(array_keys($replaced, $key, true));
+        if (LN_Booking_Store::free_stands($slot) - $held < 1) {
+            return self::refuse('Sorry, both repair stands were just taken for ' . LN_Booking_Schedule::label($slot) . '. Please pick another time.', $product_id);
+        }
+        foreach (array_keys($replaced) as $cart_key) {
+            WC()->cart->remove_cart_item($cart_key);
         }
         return $passed;
+    }
+
+    public static function bounce(): void
+    {
+        if (!self::$refused || empty($_POST['ln_back'])) {
+            return;
+        }
+        $back = wp_validate_redirect(esc_url_raw(wp_unslash($_POST['ln_back'])), '');
+        if ($back) {
+            wp_safe_redirect($back, 303);
+            exit;
+        }
+    }
+
+    public static function hidden_meta(array $keys): array
+    {
+        return array_merge($keys, ['_ln_slot', '_ln_pay']);
+    }
+
+    public static function formatted_meta(array $meta): array
+    {
+        return array_filter($meta, fn($m) => strpos((string) $m->key, '_ln_') !== 0);
     }
 
     public static function item_data(array $data, int $product_id): array
@@ -78,12 +144,12 @@ final class LN_Booking_Cart
         $pay = (isset($_POST['ln_pay']) && $_POST['ln_pay'] === 'full') ? 'full' : 'deposit';
         $product = wc_get_product($product_id);
         $deposit = LN_Booking_Form::deposit($product);
-        if ($deposit <= 0 || $deposit >= (float) $product->get_price()) {
+        if ($deposit <= 0 || $deposit >= (float) $product->get_price() || !LN_Booking_Form::online_payment()) {
             $pay = 'full';
         }
         $data['ln_slot'] = LN_Booking_Schedule::key($slot);
         $data['ln_pay'] = $pay;
-        $data['ln_bike'] = mb_substr(trim(sanitize_text_field(wp_unslash($_POST['ln_bike'] ?? ''))), 0, 120);
+        $data['ln_bike'] = self::posted_bike();
         $data['ln_notes'] = mb_substr(trim(sanitize_textarea_field(wp_unslash($_POST['ln_notes'] ?? ''))), 0, 600);
         $data['ln_unique'] = wp_generate_uuid4();
         return $data;
@@ -113,7 +179,7 @@ final class LN_Booking_Cart
     private static function payment_text(array $item): string
     {
         if (($item['ln_pay'] ?? '') !== 'deposit') {
-            return 'Full price';
+            return LN_Booking_Form::online_payment() ? 'Full price' : 'At the counter when you collect';
         }
         return 'Deposit, ' . wp_strip_all_tags(wc_price(self::balance($item))) . ' due at pickup';
     }
@@ -138,7 +204,7 @@ final class LN_Booking_Cart
         $wanted = [];
         foreach (WC()->cart->get_cart() as $item) {
             if (!empty($item['ln_slot'])) {
-                $wanted[$item['ln_slot']] = ($wanted[$item['ln_slot']] ?? 0) + 1;
+                $wanted[$item['ln_slot']] = ($wanted[$item['ln_slot']] ?? 0) + max(1, (int) $item['quantity']);
             }
         }
         foreach ($wanted as $key => $count) {
