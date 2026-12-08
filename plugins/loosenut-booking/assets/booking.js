@@ -60,3 +60,7 @@
     });
   });
 })();
+(() => {
+  const note = document.querySelector('[data-ln-focus]');
+  if (note) note.focus({ preventScroll: false });
+})();

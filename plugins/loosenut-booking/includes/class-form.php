@@ -110,6 +110,49 @@ final class LN_Booking_Form
         do_action('cache_enabler_clear_site_cache');
     }
 
+    public static function slot_fields(array $days, array $taken, string $current = ''): string
+    {
+        $selected = $current && isset($days[substr($current, 0, 10)]) ? substr($current, 0, 10) : (string) array_key_first($days);
+        ob_start();
+        ?>
+            <fieldset class="ln-book__group ln-book__days">
+                <legend>Drop-off day</legend>
+                <div class="ln-book__daylist" role="presentation">
+                    <?php foreach (array_keys($days) as $date) :
+                        $stamp = strtotime($date . ' 12:00'); ?>
+                        <label class="ln-book__day">
+                            <input type="radio" name="ln_day" value="<?php echo esc_attr($date); ?>" <?php checked($date, $selected); ?>>
+                            <span class="ln-book__dow"><?php echo esc_html(wp_date('D', $stamp)); ?></span>
+                            <span class="ln-book__date"><?php echo esc_html(wp_date('j M', $stamp)); ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </fieldset>
+
+            <fieldset class="ln-book__group ln-book__times">
+                <legend>Drop-off time</legend>
+                <p class="ln-book__hint ln-book__hint--lead"><?php echo LN_Booking_Schedule::stands() === 1 ? 'One repair stand, so one bike per half hour.' : esc_html(LN_Booking_Schedule::stands() . ' repair stands, so ' . LN_Booking_Schedule::stands() . ' bikes per half hour.'); ?></p>
+                <p class="ln-book__error" data-ln-error="slot" role="alert" hidden></p>
+                <?php foreach ($days as $date => $slots) : ?>
+                    <div class="ln-book__slots" data-day="<?php echo esc_attr($date); ?>">
+                        <p class="ln-book__slots-day"><?php echo esc_html(wp_date('l j F', strtotime($date . ' 12:00'))); ?></p>
+                        <?php foreach ($slots as $slot) :
+                            $key = LN_Booking_Schedule::key($slot);
+                            $free = LN_Booking_Schedule::stands() - ($taken[$key] ?? 0);
+                            $mine = $key === $current; ?>
+                            <label class="ln-book__slot<?php echo $mine ? ' is-mine' : ($free < 1 ? ' is-full' : ''); ?>">
+                                <input type="radio" name="ln_slot" value="<?php echo esc_attr($key); ?>" <?php disabled($free < 1 || $mine); ?>>
+                                <span class="ln-book__time"><?php echo esc_html(wp_date('g:i a', $slot->getTimestamp())); ?></span>
+                                <span class="ln-book__left"><?php echo $mine ? 'Your time' : ($free < 1 ? 'Full' : ($free === 1 ? '1 stand left' : 'Open')); ?></span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endforeach; ?>
+            </fieldset>
+        <?php
+        return (string) ob_get_clean();
+    }
+
     public static function render(array $atts = []): string
     {
         $atts = shortcode_atts(['service' => '', 'title' => 'Choose a drop-off time'], $atts, 'ln_booking');
@@ -161,39 +204,7 @@ final class LN_Booking_Form
                 </fieldset>
             <?php endif; ?>
 
-            <fieldset class="ln-book__group ln-book__days">
-                <legend>Drop-off day</legend>
-                <div class="ln-book__daylist" role="presentation">
-                    <?php foreach (array_keys($days) as $i => $date) :
-                        $stamp = strtotime($date . ' 12:00'); ?>
-                        <label class="ln-book__day">
-                            <input type="radio" name="ln_day" value="<?php echo esc_attr($date); ?>" <?php checked($i, 0); ?>>
-                            <span class="ln-book__dow"><?php echo esc_html(wp_date('D', $stamp)); ?></span>
-                            <span class="ln-book__date"><?php echo esc_html(wp_date('j M', $stamp)); ?></span>
-                        </label>
-                    <?php endforeach; ?>
-                </div>
-            </fieldset>
-
-            <fieldset class="ln-book__group ln-book__times">
-                <legend>Drop-off time</legend>
-                <p class="ln-book__hint ln-book__hint--lead"><?php echo LN_Booking_Schedule::stands() === 1 ? 'One repair stand, so one bike per half hour.' : esc_html(LN_Booking_Schedule::stands() . ' repair stands, so ' . LN_Booking_Schedule::stands() . ' bikes per half hour.'); ?></p>
-                <p class="ln-book__error" data-ln-error="slot" role="alert" hidden></p>
-                <?php foreach ($days as $date => $slots) : ?>
-                    <div class="ln-book__slots" data-day="<?php echo esc_attr($date); ?>">
-                        <p class="ln-book__slots-day"><?php echo esc_html(wp_date('l j F', strtotime($date . ' 12:00'))); ?></p>
-                        <?php foreach ($slots as $slot) :
-                            $key = LN_Booking_Schedule::key($slot);
-                            $free = LN_Booking_Schedule::stands() - ($taken[$key] ?? 0); ?>
-                            <label class="ln-book__slot<?php echo $free < 1 ? ' is-full' : ''; ?>">
-                                <input type="radio" name="ln_slot" value="<?php echo esc_attr($key); ?>" <?php disabled($free < 1); ?>>
-                                <span class="ln-book__time"><?php echo esc_html(wp_date('g:i a', $slot->getTimestamp())); ?></span>
-                                <span class="ln-book__left"><?php echo $free < 1 ? 'Full' : ($free === 1 ? '1 stand left' : 'Open'); ?></span>
-                            </label>
-                        <?php endforeach; ?>
-                    </div>
-                <?php endforeach; ?>
-            </fieldset>
+            <?php echo self::slot_fields($days, $taken); ?>
 
             <?php $deposit = $chosen ? self::deposit($chosen) : self::deposit($services[0]); ?>
             <?php if (!$online || ($chosen && $deposit <= 0)) : ?>
@@ -234,7 +245,7 @@ final class LN_Booking_Form
 
             <p class="ln-book__submit">
                 <button type="submit" class="ln-book__button">Continue to checkout</button>
-                <span class="ln-book__small">Free to move or cancel up to 24 hours before drop-off.</span>
+                <span class="ln-book__small">Free to move or cancel online up to <?php echo esc_html(LN_Booking_Manage::cutoff_text()); ?> before drop-off.</span>
             </p>
         </form>
         <?php

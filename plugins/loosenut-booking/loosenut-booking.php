@@ -19,6 +19,7 @@ require_once __DIR__ . '/includes/class-form.php';
 require_once __DIR__ . '/includes/class-cart.php';
 require_once __DIR__ . '/includes/class-admin.php';
 require_once __DIR__ . '/includes/class-notify.php';
+require_once __DIR__ . '/includes/class-manage.php';
 
 register_activation_hook(__FILE__, ['LN_Booking_Store', 'install']);
 
@@ -33,4 +34,5 @@ add_action('plugins_loaded', function () {
     LN_Booking_Cart::register();
     LN_Booking_Admin::register();
     LN_Booking_Notify::register();
+    LN_Booking_Manage::register();
 });

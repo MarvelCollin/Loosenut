@@ -15,7 +15,9 @@ final class LN_Booking_Notify
         add_filter('woocommerce_email_heading_customer_processing_order', [self::class, 'heading'], 10, 2);
         add_filter('woocommerce_email_heading_customer_on_hold_order', [self::class, 'heading'], 10, 2);
         add_action('woocommerce_email_before_order_table', [self::class, 'email_block'], 5, 4);
-        add_filter('woocommerce_email_recipient_new_order', [self::class, 'shop_recipient']);
+        foreach (['new_order', 'cancelled_order', 'failed_order'] as $id) {
+            add_filter("woocommerce_email_recipient_{$id}", [self::class, 'shop_recipient']);
+        }
     }
 
     private static function business(): array
@@ -26,7 +28,11 @@ final class LN_Booking_Notify
     public static function bookings(WC_Order $order): array
     {
         $out = [];
-        foreach ($order->get_items() as $item) {
+        $cancelled = array_map('intval', array_column(array_filter(LN_Booking_Store::for_order($order->get_id()), fn($row) => $row->status === 'cancelled'), 'item_id'));
+        foreach ($order->get_items() as $item_id => $item) {
+            if (in_array((int) $item_id, $cancelled, true)) {
+                continue;
+            }
             $key = $item->get_meta('_ln_slot');
             $slot = $key ? LN_Booking_Schedule::parse($key) : null;
             if ($slot) {
@@ -63,12 +69,13 @@ final class LN_Booking_Notify
             return;
         }
         $b = self::business();
-        echo '<section class="ln-thanks"><h2>See you ' . esc_html(self::labels($bookings)) . '</h2><ul class="ln-thanks__list">';
+        $days = array_unique(array_map(fn($booking) => wp_date('l j F', $booking['slot']->getTimestamp(), LN_Booking_Schedule::timezone()), $bookings));
+        echo '<section class="ln-thanks"><h2>See you ' . esc_html(count($bookings) === 1 ? self::labels($bookings) : implode(' and ', $days)) . '</h2><ul class="ln-thanks__list">';
         foreach ($bookings as $booking) {
             echo '<li><strong>' . esc_html($booking['label']) . '</strong>, ' . esc_html($booking['job']) . ($booking['bike'] ? ', ' . esc_html($booking['bike']) : '') . '</li>';
         }
-        echo '</ul><p>Bring the bike to ' . esc_html($b['street'] . ', ' . $b['city']) . '. You pay at the counter when you collect it. To move the time, reply to the confirmation email or call ' . esc_html($b['phone']) . '.</p>';
-        echo '<p class="ln-thanks__cal"><a href="' . esc_url(self::calendar_url($order)) . '">Add to my calendar</a></p></section>';
+        echo '</ul><p>Bring the bike to ' . esc_html($b['street'] . ', ' . $b['city']) . '. You pay at the counter when you collect it. Need another time? Move or cancel online up to ' . esc_html(LN_Booking_Manage::cutoff_text()) . ' before.</p>';
+        echo '<p class="ln-thanks__cal"><a href="' . esc_url(self::calendar_url($order)) . '">Add to my calendar</a> <a href="' . esc_url(LN_Booking_Manage::url($order)) . '">Move or cancel</a></p></section>';
     }
 
     public static function calendar(): void
@@ -95,7 +102,7 @@ final class LN_Booking_Notify
             $lines[] = 'DTEND:' . $end->format('Ymd\THis\Z');
             $lines[] = 'SUMMARY:' . $escape('Bike drop-off at Loosenut: ' . $booking['job']);
             $lines[] = 'LOCATION:' . $escape($location);
-            $lines[] = 'DESCRIPTION:' . $escape(($booking['bike'] ? $booking['bike'] . '. ' : '') . 'Order ' . $order->get_order_number() . '. To move it call ' . $b['phone'] . '.');
+            $lines[] = 'DESCRIPTION:' . $escape(($booking['bike'] ? $booking['bike'] . '. ' : '') . 'Order ' . $order->get_order_number() . '. Move or cancel: ' . LN_Booking_Manage::url($order));
             $lines[] = 'END:VEVENT';
         }
         $lines[] = 'END:VCALENDAR';
@@ -132,14 +139,14 @@ final class LN_Booking_Notify
             'Bring the bike to ' . $where . ' at the time above. We hold the slot until 15 minutes past.',
             'Bring the key for any lock you leave on it, and the charger if it is an e-bike.',
             'You pay at the counter when you collect the bike.',
-            'To move or cancel, reply to this email or call ' . $b['phone'] . ', up to 24 hours before.',
+            'Plans changed? Move or cancel online up to ' . LN_Booking_Manage::cutoff_text() . ' before, or call ' . $b['phone'] . '.',
         ];
         if ($plain_text) {
             echo "YOUR DROP-OFF\n";
             foreach ($bookings as $booking) {
                 echo $booking['label'] . ': ' . $booking['job'] . ($booking['bike'] ? ', ' . $booking['bike'] : '') . "\n";
             }
-            echo "\n" . implode("\n", array_map(fn($s) => '- ' . $s, $steps)) . "\n\nAdd it to your calendar: " . self::calendar_url($order) . "\n\n";
+            echo "\n" . implode("\n", array_map(fn($s) => '- ' . $s, $steps)) . "\n\nMove or cancel: " . L\n_Booking_Manage::url($order) . "\nAdd it to your calendar: " . self::calendar_url($order) . "\n\n";
             return;
         }
         echo '<div style="margin:0 0 24px;padding:18px 20px;background:#dcf23a;color:#121310">';
@@ -151,7 +158,7 @@ final class LN_Booking_Notify
         foreach ($steps as $step) {
             echo '<li style="margin:0 0 4px">' . esc_html($step) . '</li>';
         }
-        echo '</ul><p style="margin:12px 0 0"><a style="color:#121310" href="' . esc_url(self::calendar_url($order)) . '">Add it to your calendar</a></p></div>';
+        echo '</ul><p style="margin:14px 0 0"><a style="display:inline-block;padding:10px 16px;background:#121310;color:#dcf23a;text-decoration:none;font-weight:bold" href="' . esc_url(LN_Booking_Manage::url($order)) . '">Move or cancel</a> &nbsp; <a style="color:#121310" href="' . esc_url(self::calendar_url($order)) . '">Add it to your calendar</a></p></div>';
     }
 
     public static function shop_recipient($recipient): string

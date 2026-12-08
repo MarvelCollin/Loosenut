@@ -78,7 +78,7 @@ foreach ($reviews as [$quote, $who]) {
 
 $faq_short = [
     ['Do I have to book?', 'Booking gets you a stand at a set time and the bike back the same day in most cases. Walk-ins are welcome for flats and small jobs if a stand is free.'],
-    ['Do I pay when I book?', 'No. Booking holds a stand for free. You pay at the counter when you collect the bike, and you can move or cancel up to 24 hours before.'],
+    ['Do I pay when I book?', 'No. Booking holds a stand for free. You pay at the counter when you collect the bike, and you can move or cancel online up to [ln_change_cutoff] before, from the link in your confirmation email.'],
     ['What if it needs parts?', 'We charge parts at the shop price and call before fitting anything over $20 that you did not book.'],
     ['How do I pay?', 'At the counter when you collect the bike, by card, Apple Pay, Google Pay or cash.'],
     ['Do you work on e-bikes?', 'Yes: Bosch, Shimano Steps, Brose and Bafang systems, with a battery health report on every e-bike service.'],
@@ -245,7 +245,7 @@ foreach ($services as $slug => $s) {
             ln_con('ln-book-sec', [
                 ln_con('ln-stack ln-sticky', [
                     ln_heading('Book a drop-off', 'h2'),
-                    ln_text('<p>Bring the bike to 412 G Street at the time you choose. Drop-offs run [ln_dropoff_hours].</p><p>Free to move or cancel up to 24 hours before. <a href="/booking-terms/">Booking terms</a>.</p>'),
+                    ln_text('<p>Bring the bike to 412 G Street at the time you choose. Drop-offs run [ln_dropoff_hours].</p><p>Free to move or cancel online up to [ln_change_cutoff] before. <a href="/booking-terms/">Booking terms</a>.</p>'),
                 ]),
                 ln_short('[ln_booking service="' . $slug . '"]'),
             ]),
@@ -317,7 +317,7 @@ ln_save_page('book', 'Book a drop-off', [
         ln_con('ln-book-sec', [
             ln_con('ln-stack ln-sticky', [
                 ln_heading('Book a drop-off', 'h1', 'ln-hero__title'),
-                ln_text('<p>Choose the job, a day and a half-hour slot. Nothing to pay online: you pay at the counter when you collect the bike.</p><p>412 G Street, Davis. Free to move or cancel up to 24 hours before. <a href="/booking-terms/">Booking terms</a>.</p>'),
+                ln_text('<p>Choose the job, a day and a half-hour slot. Nothing to pay online: you pay at the counter when you collect the bike.</p><p>412 G Street, Davis. Free to move or cancel online up to [ln_change_cutoff] before. <a href="/booking-terms/">Booking terms</a>.</p>'),
                 ln_short('[ln_hours]'),
             ]),
             ln_short('[ln_booking]'),
@@ -389,10 +389,18 @@ ln_save_page('credits', 'Picture credits', [
     ], ['html_tag' => 'section']),
 ], ['title' => 'Picture credits · Loosenut Bike Clinic', 'description' => 'Credits and licences for the open-licence photographs and posters used on this demo site.']);
 
+ln_save_page('manage-booking', 'Your booking', [
+    ln_con('ln-page ln-dark', [
+        ln_heading('Your booking', 'h1', 'ln-hero__title'),
+        ln_short('[ln_manage_booking]'),
+    ], ['html_tag' => 'section']),
+], ['title' => 'Your booking · Loosenut Bike Clinic', 'description' => 'Move or cancel a Loosenut drop-off booking.']);
+update_post_meta(ln_page_id('manage-booking'), 'rank_math_robots', ['noindex', 'nofollow']);
+
 ln_save_page('booking-terms', 'Booking terms', [
     ln_con('ln-page ln-dark', [
         ln_heading('Booking terms', 'h1', 'ln-hero__title'),
-        ln_text('<p>These are sample terms for a demo site.</p><h2>Booking</h2><p>Booking a drop-off slot is free. Move or cancel up to 24 hours before your slot by replying to your confirmation email or calling the shop. If you miss two slots without telling us, we may ask you to pay up front next time.</p><h2>Paying</h2><p>You pay at the counter when you collect the bike, by card, Apple Pay, Google Pay or cash.</p><h2>Extra work</h2><p>We call before doing work or fitting parts over $20 that you did not book. If we cannot reach you, we do only the booked job.</p><h2>Collecting</h2><p>We keep finished bikes for seven days. After that we may charge $5 a day for storage.</p>', 'ln-plain'),
+        ln_text('<p>These are sample terms for a demo site.</p><h2>Booking</h2><p>Booking a drop-off slot is free. Move or cancel up to [ln_change_cutoff] before your slot with the Move or cancel link in your confirmation email, or call the shop. If you miss two slots without telling us, we may ask you to pay up front next time.</p><h2>Paying</h2><p>You pay at the counter when you collect the bike, by card, Apple Pay, Google Pay or cash.</p><h2>Extra work</h2><p>We call before doing work or fitting parts over $20 that you did not book. If we cannot reach you, we do only the booked job.</p><h2>Collecting</h2><p>We keep finished bikes for seven days. After that we may charge $5 a day for storage.</p>', 'ln-plain'),
     ], ['html_tag' => 'section']),
 ], ['title' => 'Booking terms · Loosenut Bike Clinic', 'description' => 'Booking, cancellation, payment and collection terms for drop-off bookings.']);
 

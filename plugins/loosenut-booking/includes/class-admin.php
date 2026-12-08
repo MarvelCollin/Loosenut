@@ -59,7 +59,7 @@ final class LN_Booking_Admin
         });
 
         echo '<div class="wrap"><h1>Bookings</h1>';
-        echo '<p>Drop-off slots from today on, grouped by day. ' . (int) LN_Booking_Schedule::stands() . ' repair stands, so at most ' . (int) LN_Booking_Schedule::stands() . ' bikes per half hour. Change stands and closed days under Booking settings. To cancel or move a booking, open its order and change the status or the note.</p>';
+        echo '<p>Drop-off slots from today on, grouped by day. ' . (int) LN_Booking_Schedule::stands() . ' repair stands, so at most ' . (int) LN_Booking_Schedule::stands() . ' bikes per half hour. Change stands and closed days under Booking settings. Customers move or cancel their own drop-offs from the link in their email until ' . esc_html(LN_Booking_Manage::cutoff_text()) . ' before; each change adds an order note and emails the shop. To cancel one yourself, set its order to Cancelled.</p>';
         echo '<ul class="subsubsub">';
         $links = [];
         foreach (self::VIEWS as $key => $label) {
@@ -137,6 +137,7 @@ final class LN_Booking_Admin
             echo '</tr>';
         }
         echo '</tbody></table><p class="description">Drop-off slots run every half hour from the first to the last drop-off time, inside shop hours. Customers can book from two hours ahead.</p></td></tr>';
+        echo '<tr><th scope="row"><label for="ln-cutoff">Online changes</label></th><td><input id="ln-cutoff" name="cutoff" type="number" min="1" max="168" value="' . (int) LN_Booking_Manage::cutoff_hours() . '" class="small-text"> hours before drop-off<p class="description">Customers can move or cancel a drop-off from the link in their email until this many hours before it. After that they are asked to call.</p></td></tr>';
         echo '<tr><th scope="row"><label for="ln-closed">Closed days</label></th><td><textarea id="ln-closed" name="closed" rows="8" class="regular-text code">' . esc_textarea($dates) . '</textarea><p class="description">One date per line, as YYYY-MM-DD. No drop-off slots are offered on these days.</p></td></tr>';
         echo '</table>';
         submit_button('Save settings');
@@ -195,6 +196,7 @@ final class LN_Booking_Admin
             set_transient('ln_booking_settings_problems_' . get_current_user_id(), $problems, 120);
         }
         update_option('ln_booking_stands', $stands);
+        update_option('ln_booking_change_hours', max(1, min(168, absint($_POST['cutoff'] ?? LN_Booking_Manage::DEFAULT_CUTOFF_HOURS))));
         update_option('ln_booking_closed_dates', $dates);
         LN_Booking_Form::refresh_site();
         wp_safe_redirect(add_query_arg(['page' => 'ln-booking-settings', 'saved' => 1], admin_url('admin.php')));

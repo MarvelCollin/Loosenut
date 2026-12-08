@@ -46,3 +46,30 @@
 .ln-book__notices li{margin:0}
 .ln-book__notices li+li{margin-top:.4rem}
 @media (max-width:600px){.ln-book__daylist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;padding-bottom:0}.ln-book__day{min-width:0}}
+.ln-manage{display:grid;gap:1.25rem;max-width:56rem;margin-top:clamp(1.25rem,3vw,2rem)}
+.ln-manage__intro{margin:0;max-width:40rem;color:var(--ln-dim)}
+.ln-manage__note{padding:1rem 1.1rem;background:var(--ln-step);border-left:4px solid var(--ln-accent)}
+.ln-manage__note.is-error{border-left-color:var(--ln-alert)}
+.ln-manage__note p{margin:0}
+.ln-manage__note:focus{outline:none}
+.ln-manage__item{display:grid;gap:.35rem;padding:clamp(1.1rem,2.5vw,1.6rem);background:var(--ln-step)}
+.ln-manage__when{margin:0;font-family:var(--ln-display);text-transform:uppercase;font-size:clamp(1.6rem,3.4vw,2.25rem);line-height:1}
+.ln-manage__what{margin:0;font-size:1.125rem}
+.ln-manage__state{margin:.4rem 0 0;color:var(--ln-dim)}
+.ln-manage__item.is-cancelled .ln-manage__when{text-decoration:line-through;opacity:.6}
+.ln-manage__panel{margin-top:.6rem;border-top:1px solid var(--ln-step-2)}
+.ln-manage__panel summary{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.9rem 0 .2rem;cursor:pointer;list-style:none;font-family:var(--ln-display);text-transform:uppercase;font-size:1.25rem;line-height:1}
+.ln-manage__panel summary::-webkit-details-marker{display:none}
+.ln-manage__panel summary::after{content:"+";font-size:1.5rem;line-height:1;transition:transform .2s ease}
+.ln-manage__panel[open] summary::after{transform:rotate(45deg)}
+.ln-manage__panel summary:focus-visible{outline:3px solid var(--ln-accent);outline-offset:3px}
+.ln-manage__move{margin-top:1rem;gap:1.5rem}
+.ln-manage__move .ln-book__slot,.ln-manage__move .ln-book__day{background:var(--ln-step-2)}
+.ln-book__slot.is-mine{opacity:.7;cursor:default;box-shadow:inset 0 0 0 2px var(--ln-accent)}
+.ln-manage__cancel{display:grid;gap:.9rem;justify-items:start;margin-top:.75rem}
+.ln-manage__cancel p{margin:0;max-width:36rem}
+.ln .ln-manage .ln-manage__danger{font-family:var(--ln-display);text-transform:uppercase;font-size:1.25rem;line-height:1;padding:.9rem 1.3rem;background:transparent;color:var(--ln-alert);border:2px solid currentColor;border-radius:0;cursor:pointer;transition:background-color .16s ease,color .16s ease}
+.ln .ln-manage .ln-manage__danger:hover{background:var(--ln-alert);color:var(--ln-ground)}
+.ln-manage__danger:focus-visible{outline:3px solid var(--ln-accent);outline-offset:3px}
+.ln-manage__links{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;margin:.5rem 0 0}
+.ln .ln-manage .ln-manage__link{color:var(--ln-accent);font-family:var(--ln-display);text-transform:uppercase;font-size:1.2rem;text-underline-offset:.2em}
