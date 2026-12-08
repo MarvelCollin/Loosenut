@@ -5,7 +5,7 @@
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   const inEditor = document.body.classList.contains('elementor-editor-active') || window.location.search.includes('elementor-preview');
-  const motion = !reduce.matches && !!gsap && !!ScrollTrigger && !inEditor;
+  const motion = root.classList.contains('ln-motion') && !reduce.matches && !!gsap && !!ScrollTrigger && !inEditor;
 
   window.lnReady = true;
   if (!motion) root.classList.remove('ln-motion', 'ln-booting');
@@ -38,7 +38,7 @@
       root.classList.remove('ln-booting');
       return;
     }
-    const targets = [header, ...document.querySelectorAll('.ln-hero__intro > :not(.ln-hero__title), .ln-caption, .ln-wallctl')].filter(Boolean);
+    const targets = Array.from(document.querySelectorAll('.ln-hero__intro > :not(.ln-hero__title), .ln-caption, .ln-wallctl'));
     gsap.set(targets, { opacity: 0, y: 14 });
     root.classList.remove('ln-booting');
     gsap.from('.ln-hero__intro > .ln-hero__title', { y: 22, duration: 0.9, ease: 'expo.out', clearProps: 'transform' });
@@ -140,11 +140,12 @@
       view = 'list';
       switchWrap.hidden = true;
     }
+    root.classList.toggle('ln-list', view === 'list');
 
     const track = document.createElement('div');
     track.className = 'ln-wall__track';
     const step = 360 / count;
-    const state = { angle: 0, offset: 0, scroll: 0, current: -1, geometry: null, trigger: null, ticking: false };
+    const state = { angle: 0, offset: 0, scroll: 0, current: -1, geometry: null, trigger: null, ticking: false, free: false };
 
     function geometry() {
       const width = wall.clientWidth || window.innerWidth;
@@ -159,7 +160,23 @@
       const top = -(0.5 - 0.08) * height / far;
       const bottom = ((phone ? 0.62 : 0.66) - 0.5) * height / far;
       const pictop = (picCentre - 0.5) * height / far - picw * 0.625;
-      return { width, height, radius, perspective, seg, picw, segtop: top, segh: bottom - top, pictop: pictop - top, labelLimit: phone ? 18 : 42 };
+      return { width, height, radius, perspective, seg, picw, segtop: top, segh: bottom - top, pictop: pictop - top, labelLimit: phone ? 18 : 42, cutoff: visibleLimit(radius, perspective, width / 2) };
+    }
+
+    function visibleLimit(radius, perspective, half) {
+      for (let deg = 0; deg < 90; deg += 1) {
+        const rad = deg * Math.PI / 180;
+        const projected = radius * Math.sin(rad) * perspective / (perspective + radius * Math.cos(rad));
+        if (projected > half * 1.04) return deg + step / 2;
+      }
+      return 90 + step / 2;
+    }
+
+    function dwell(angle) {
+      const n = Math.floor(angle / step);
+      const f = angle / step - n;
+      const eased = f < 0.5 ? 0.5 * Math.pow(f * 2, 2.2) : 1 - 0.5 * Math.pow((1 - f) * 2, 2.2);
+      return (n + eased) * step;
     }
 
     function applyGeometry() {
@@ -181,15 +198,28 @@
 
     function render() {
       const g = state.geometry;
-      if (!g) return;
-      track.style.transform = 'translateZ(0px)';
+      if (!g || !wall.classList.contains('is-3d')) return;
+      const shown = state.free ? state.angle : dwell(state.angle);
       items.forEach((item, i) => {
-        const a = wrap(i * step - state.angle);
+        const a = wrap(i * step - shown);
         const abs = Math.abs(a);
-        item.panel.style.setProperty('--a', a.toFixed(3) + 'deg');
-        item.panel.style.setProperty('--shade', Math.min(0.85, Math.max(0, (abs - 20) / 90)).toFixed(3));
-        item.panel.style.visibility = abs > 100 ? 'hidden' : 'visible';
-        item.panel.classList.toggle('is-far', abs > state.geometry.labelLimit);
+        const visible = abs < g.cutoff;
+        if (item.visible !== visible) {
+          item.visible = visible;
+          item.panel.style.visibility = visible ? 'visible' : 'hidden';
+        }
+        if (!visible) return;
+        item.panel.style.transform = 'rotateY(' + a.toFixed(2) + 'deg) translateZ(' + (-g.radius).toFixed(1) + 'px)';
+        const shade = (Math.round(Math.min(0.85, Math.max(0, (abs - 20) / 90)) * 50) / 50).toFixed(2);
+        if (item.shade !== shade) {
+          item.shade = shade;
+          item.panel.style.setProperty('--shade', shade);
+        }
+        const far = abs > g.labelLimit;
+        if (item.far !== far) {
+          item.far = far;
+          item.panel.classList.toggle('is-far', far);
+        }
       });
       const nearest = ((Math.round(state.angle / step) % count) + count) % count;
       if (nearest !== state.current) setCurrent(nearest);
@@ -211,6 +241,7 @@
         word.split('').forEach((ch) => {
           const span = document.createElement('span');
           span.className = 'ln-char';
+          span.style.setProperty('--i', chars.length);
           span.textContent = ch;
           wordEl.append(span);
           chars.push(span);
@@ -220,24 +251,37 @@
       return chars;
     }
 
+    let captionTimer = 0;
+
     function setCurrent(index) {
       const first = state.current === -1;
+      const previous = items[state.current];
       state.current = index;
       const item = items[index];
-      items.forEach((it, i) => it.panel.classList.toggle('is-current', i === index));
+      if (previous) previous.panel.classList.remove('is-current');
+      item.panel.classList.add('is-current');
       if (!caption) return;
-      const chars = splitTitle(item.title);
+      clearTimeout(captionTimer);
+      if (first) {
+        writeCaption(item);
+        return;
+      }
+      captionTimer = setTimeout(() => {
+        caption.classList.toggle('is-live', motion);
+        writeCaption(item);
+      }, 90);
+    }
+
+    function writeCaption(item) {
+      splitTitle(item.title);
       if (metaEl) metaEl.textContent = (item.poster ? 'On the wall: ' : 'On the stand: ') + item.meta;
       if (linkWidget) {
         linkWidget.hidden = !item.link;
         if (item.link && linkEl) {
           linkEl.href = item.link.href;
           const label = linkEl.querySelector('.elementor-button-text') || linkEl;
-          label.textContent = 'Book this job \u2192';
+          label.textContent = 'Book this job →';
         }
-      }
-      if (!first && motion && chars.length) {
-        gsap.fromTo(chars, { yPercent: 70, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.55, ease: 'expo.out', stagger: 0.014, overwrite: true });
       }
     }
 
@@ -354,9 +398,8 @@
       applyGeometry();
       state.trigger = ScrollTrigger.create({
         trigger: stage,
-        start: 'top top+=' + (header ? header.offsetHeight : 0),
-        end: () => '+=' + Math.round(window.innerHeight * 0.28 * (count - 1)),
-        snap: { snapTo: 1 / (count - 1), duration: { min: 0.2, max: 0.6 }, delay: 0.15, ease: 'power2.out' },
+        start: () => 'top top+=' + (header ? header.offsetHeight : 0),
+        end: () => '+=' + Math.round(window.innerHeight * (finePointer.matches ? 0.28 : 0.16) * (count - 1)),
         pin: true,
         pinSpacing: true,
         anticipatePin: 1,
@@ -380,10 +423,17 @@
         panels.forEach((panel) => wall.append(panel));
         track.remove();
       }
-      panels.forEach((panel) => {
-        panel.style.removeProperty('visibility');
-        panel.classList.remove('is-current');
+      items.forEach((item) => {
+        item.panel.style.removeProperty('visibility');
+        item.panel.style.removeProperty('transform');
+        item.panel.style.removeProperty('--shade');
+        item.panel.classList.remove('is-current', 'is-far');
+        item.visible = undefined;
+        item.shade = undefined;
+        item.far = undefined;
       });
+      clearTimeout(captionTimer);
+      state.current = -1;
       wall.removeAttribute('tabindex');
       wall.removeAttribute('role');
       wall.removeAttribute('aria-roledescription');
@@ -391,16 +441,23 @@
       ScrollTrigger && ScrollTrigger.refresh();
     }
 
-    function setView(next) {
+    function setView(next, chosen) {
       view = next;
-      try { localStorage.setItem('ln-view', next); } catch (e) { root.dataset.lnView = next; }
+      if (chosen) {
+        try { localStorage.setItem('ln-view', next); } catch (e) { root.dataset.lnView = next; }
+      }
+      root.classList.toggle('ln-list', next === 'list');
       controls.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === next)));
       if (next === 'wall' && canWall) enterWall(); else leaveWall();
-      if (next === 'list' && motion) {
+      if (next === 'list' && motion && chosen) {
         gsap.fromTo(panels, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out', stagger: 0.05, clearProps: 'transform,opacity' });
       }
+      if (chosen) {
+        const top = stage.getBoundingClientRect().top + window.scrollY - (header ? header.offsetHeight : 0);
+        if (Math.abs(window.scrollY - top) > 4) window.scrollTo(0, Math.max(0, top));
+      }
     }
-    controls.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.view !== view) setView(b.dataset.view); }));
+    controls.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.view !== view) setView(b.dataset.view, true); }));
 
     let resizeTimer = 0;
     window.addEventListener('resize', () => {
@@ -414,6 +471,7 @@
     setView(view);
 
     if (view === 'wall' && canWall && root.classList.contains('ln-booting')) {
+      state.free = true;
       state.angle = -step * 2.5;
       render();
       const proxy = { a: state.angle };
@@ -423,7 +481,7 @@
         ease: 'expo.out',
         delay: 0.1,
         onUpdate: () => { state.angle = proxy.a; render(); },
-        onComplete: () => kick(),
+        onComplete: () => { state.free = false; kick(); },
       });
       setTimeout(finishBoot, 650);
     } else if (root.classList.contains('ln-booting')) {
@@ -519,6 +577,7 @@
       if (points.length > 80) points.shift();
       if (!running) {
         running = true;
+        canvas.classList.add('is-on');
         requestAnimationFrame(draw);
       }
     }, { passive: true });
@@ -546,6 +605,7 @@
       } else {
         running = false;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
+        canvas.classList.remove('is-on');
       }
     }
   }
