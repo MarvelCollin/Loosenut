@@ -88,7 +88,7 @@ $home = [
         ln_con('ln-hero__intro', [
             ln_heading('Bike repair in Davis, booked online', 'h1', 'ln-hero__title'),
             ln_con('ln-hero__side', [
-                ln_text('<p>Pick a job off the wall, choose a half-hour drop-off slot at 412 G Street, and most bikes go home the same day.</p>', 'ln-hero__lede'),
+                ln_text('<p>Pick a job off the wall, choose a half-hour drop-off slot at 412 G Street, and most bikes go home the same day. Flat tire right now? Walk in, no booking needed.</p>', 'ln-hero__lede'),
                 ln_button('Book a drop-off', '/book/', 'ln-btn'),
             ]),
         ]),
@@ -223,7 +223,7 @@ foreach ($services as $slug => $s) {
                 ln_heading($s['name'], 'h1', 'ln-hero__title'),
                 ln_text('<p>' . $s['lede'] . '</p>', 'ln-intro'),
                 ln_heading(($slug === 'wheel-true-build' ? 'From ' : '') . $money($s['price']), 'p', 'ln-price-big'),
-                ln_text('<p>' . $s['time'] . '. ' . 'Book online, pay at the counter when you collect.' . '</p>'),
+                ln_text('<p>' . $s['time'] . '. ' . 'Book online, pay at the counter when you collect.' . '</p>' . ($slug === 'flat-fix-tyres' ? '<p class="ln-walkin"><strong>Flat right now?</strong> Walk in Tuesday to Friday 8 am to 6 pm or Saturday 9 am to 4 pm, no booking needed. Book a slot below only if you want a set time.</p>' : '')),
                 ln_button('Book a drop-off', '#book', 'ln-btn'),
             ]),
             ln_image(ln_media($s['image']), 'ln-figure ln-reveal ln-tall', 'large'),
