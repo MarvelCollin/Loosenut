@@ -33,29 +33,36 @@ add_action('template_redirect', function () {
 add_filter('woocommerce_return_to_shop_redirect', fn() => home_url('/services/'));
 add_filter('woocommerce_continue_shopping_redirect', fn() => home_url('/services/'));
 
-add_action('woocommerce_thankyou', function ($order_id) {
-    $order = wc_get_order($order_id);
-    if (!$order) {
-        return;
-    }
-    $slots = [];
-    foreach ($order->get_items() as $item) {
-        if ($item->get_meta('Drop-off')) {
-            $slots[] = $item->get_meta('Drop-off');
+add_action('woocommerce_checkout_before_customer_details', function () {
+    $rows = [];
+    foreach (WC()->cart ? WC()->cart->get_cart() : [] as $item) {
+        if (empty($item['ln_slot'])) {
+            continue;
         }
+        $slot = LN_Booking_Schedule::parse($item['ln_slot']);
+        $rows[] = '<li><strong>' . esc_html($slot ? LN_Booking_Schedule::label($slot) : $item['ln_slot']) . '</strong> ' . esc_html($item['data']->get_name() . ($item['ln_bike'] ? ', ' . $item['ln_bike'] : '')) . '</li>';
     }
-    if (!$slots) {
-        return;
+    if ($rows) {
+        echo '<div class="ln-co-summary"><p class="ln-co-summary__head">Your booking</p><ul>' . implode('', $rows) . '</ul><p class="ln-co-summary__total">Due at the counter: ' . wp_kses_post(WC()->cart->get_total()) . '</p></div>';
     }
-    $b = ln_business();
-    printf(
-        '<section class="ln-thanks"><h2>See you %s</h2><p>Bring the bike to %s, %s. If you need to move the time, reply to the confirmation email or call %s.</p></section>',
-        esc_html(implode(' and ', $slots)),
-        esc_html($b['street']),
-        esc_html($b['city']),
-        esc_html($b['phone'])
-    );
-}, 5);
+});
+
+add_filter('gettext', function ($translated, $text, $domain) {
+    if ($domain !== 'woocommerce') {
+        return $translated;
+    }
+    $map = ['Cart totals' => 'Total', 'Return to shop' => 'See the jobs', 'Proceed to checkout' => 'Continue to checkout', 'Your cart is currently empty.' => 'No drop-off booked yet.'];
+    if (isset($map[$text])) {
+        return $map[$text];
+    }
+    if (strpos($text, 'Just to let you know') === 0 && strpos($text, 'processed') !== false) {
+        return 'Thanks for booking with us. The details are below.';
+    }
+    if (strpos($text, 'a reminder of what you') !== false) {
+        return 'What you booked:';
+    }
+    return $translated;
+}, 10, 3);
 
 add_filter('woocommerce_order_button_text', fn() => 'Confirm booking');
 
