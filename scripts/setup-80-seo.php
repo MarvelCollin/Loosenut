@@ -21,3 +21,4 @@ foreach (get_posts(['post_type' => 'page', 'numberposts' => -1, 'fields' => 'ids
 }
 
 WP_CLI::success('Pages typed as WebPage, share image ' . ($share ?: 'missing') . '.');
+

@@ -15,7 +15,7 @@ const pages = {
   contact: '/contact/',
   faq: '/faq/',
   journal: '/journal/',
-  post: '/goatheads-why-davis-tyres-go-flat/',
+  post: '/goatheads-why-davis-tires-go-flat/',
 };
 const widths = [[1440, 900], [768, 1024], [390, 844]];
 

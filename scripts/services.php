@@ -73,7 +73,7 @@ return [
             ['How long does a hand-built wheel take?', 'About a week, most of it waiting for the rim and spokes to arrive.'],
         ],
     ],
-    'flat-fix-tyres' => [
+    'flat-fix-tires' => [
         'name' => 'Flat fix & tires',
         'sku' => 'LN-FLAT',
         'price' => 25,

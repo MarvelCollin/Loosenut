@@ -13,7 +13,7 @@ $posters = [
     'poster-falcon'  => ['Falcon bicycles', 'Poster by Pal for the Franco-American Bicycle Co., about 1896.'],
     'poster-outing'  => ['Outing, the bicycle number', 'Magazine cover for June, 1890s.'],
 ];
-$wall_order = ['safety-check-tune', 'poster-stearns', 'full-overhaul', 'wheel-true-build', 'poster-falcon', 'flat-fix-tyres', 'brake-service', 'poster-outing', 'drivetrain-refresh', 'e-bike-service'];
+$wall_order = ['safety-check-tune', 'poster-stearns', 'full-overhaul', 'wheel-true-build', 'poster-falcon', 'flat-fix-tires', 'brake-service', 'poster-outing', 'drivetrain-refresh', 'e-bike-service'];
 
 $panels = [];
 foreach ($wall_order as $key) {
@@ -224,7 +224,7 @@ foreach ($services as $slug => $s) {
                 ln_heading($s['name'], 'h1', 'ln-hero__title'),
                 ln_text('<p>' . $s['lede'] . '</p>', 'ln-intro'),
                 ln_heading(($slug === 'wheel-true-build' ? 'From ' : '') . $price($slug), 'p', 'ln-price-big'),
-                ln_text('<p>' . $s['time'] . '. ' . 'Book online, pay at the counter when you collect.' . '</p>' . ($slug === 'flat-fix-tyres' ? '<p class="ln-walkin"><strong>Flat right now?</strong> Walk in [ln_shop_hours], no booking needed. Book a slot below only if you want a set time.</p>' : '')),
+                ln_text('<p>' . $s['time'] . '. ' . 'Book online, pay at the counter when you collect.' . '</p>' . ($slug === 'flat-fix-tires' ? '<p class="ln-walkin"><strong>Flat right now?</strong> Walk in [ln_shop_hours], no booking needed. Book a slot below only if you want a set time.</p>' : '')),
                 ln_button('Book a drop-off', '#book', 'ln-btn'),
             ]),
             ln_image(ln_media($s['image']), 'ln-figure ln-reveal ln-tall', 'large'),
@@ -360,7 +360,7 @@ $faq_all = array_merge($faq_short, [
     ['How long will my bike be gone?', 'A tune, brakes, drivetrain or flat: the same day if you drop off in the morning slot. An e-bike service: the next working day. An overhaul: three working days.'],
     ['Can I wait while you work?', 'For a flat fix, yes, it takes about 20 minutes. For anything longer, the coffee on the corner of 3rd and G is better than our bench.'],
     ['Do you sell bikes?', 'No, only parts and accessories that go on the bikes we repair. We are happy to look over a used bike before you buy it, for $25.'],
-    ['Do you work on kids\' bikes?', 'Yes, at the same prices, and we fit stabilisers and child seats.'],
+    ['Do you work on kids\' bikes?', 'Yes, at the same prices, and we fit training wheels and child seats.'],
     ['What brands do you work on?', 'Anything with two wheels and standard parts, from department-store bikes to carbon road bikes. We are honest when a repair costs more than the bike is worth.'],
     ['What happens if I miss my slot?', 'We hold it until 15 minutes past, then give it to the next walk-in. Call and we will move you to a later slot that day if one is free.'],
 ]);
@@ -384,10 +384,10 @@ ln_save_page('faq', 'Questions', [
 ln_save_page('credits', 'Picture credits', [
     ln_con('ln-page ln-dark', [
         ln_heading('Picture credits', 'h1', 'ln-hero__title'),
-        ln_text('<p>Loosenut Bike Clinic is a fictional business made for a portfolio demo. The photographs and posters on this site are real pictures with open licences from Wikimedia Commons. None of them shows this business, its people or its work. Thank you to the photographers and archives below.</p>', 'ln-intro ln-plain'),
+        ln_text('<p>Loosenut Bike Clinic is a fictional business made for a portfolio demo. The photographs and posters on this site are real pictures with open licenses from Wikimedia Commons. None of them shows this business, its people or its work. Thank you to the photographers and archives below.</p>', 'ln-intro ln-plain'),
         ln_short('[ln_credits]', 'ln-plain'),
     ], ['html_tag' => 'section']),
-], ['title' => 'Picture credits · Loosenut Bike Clinic', 'description' => 'Credits and licences for the open-licence photographs and posters used on this demo site.']);
+], ['title' => 'Picture credits · Loosenut Bike Clinic', 'description' => 'Credits and licenses for the open-license photographs and posters used on this demo site.']);
 
 ln_save_page('manage-booking', 'Your booking', [
     ln_con('ln-page ln-dark', [

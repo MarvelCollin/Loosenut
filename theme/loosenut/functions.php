@@ -7,6 +7,7 @@ define('LN_THEME_VERSION', '1.0.0');
 require_once __DIR__ . '/inc/business.php';
 require_once __DIR__ . '/inc/shortcodes.php';
 require_once __DIR__ . '/inc/woocommerce.php';
+require_once __DIR__ . '/inc/redirects.php';
 
 add_action('after_setup_theme', function () {
     register_nav_menus([

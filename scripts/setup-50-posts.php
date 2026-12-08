@@ -16,7 +16,7 @@ if ($sample) {
 }
 
 $posts = [
-    'goatheads-why-davis-tyres-go-flat' => [
+    'goatheads-why-davis-tires-go-flat' => [
         'title' => 'Goatheads: why Davis tires go flat in summer',
         'date' => '2026-06-12 09:10:00',
         'image' => 'fixed-flat',
