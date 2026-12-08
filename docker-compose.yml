@@ -1,0 +1,76 @@
+name: loosenut
+
+x-wp-env: &wp-env
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_NAME: ${DB_NAME}
+  WORDPRESS_DB_USER: ${DB_USER}
+  WORDPRESS_DB_PASSWORD: ${DB_PASSWORD}
+  WORDPRESS_CONFIG_EXTRA: |
+    define('DISALLOW_FILE_EDIT', true);
+    define('WP_ENVIRONMENT_TYPE', 'local');
+    define('WP_POST_REVISIONS', 10);
+    define('WP_AUTO_UPDATE_CORE', 'minor');
+
+x-wp-volumes: &wp-volumes
+  - wp:/var/www/html
+  - ./theme/loosenut:/var/www/html/wp-content/themes/loosenut
+  - ./plugins/loosenut-booking:/var/www/html/wp-content/plugins/loosenut-booking
+  - ./mu-plugins:/var/www/html/wp-content/mu-plugins
+  - ./docker/php.ini:/usr/local/etc/php/conf.d/loosenut.ini:ro
+
+services:
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME}
+      MARIADB_USER: ${DB_USER}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  wordpress:
+    build: ./docker
+    image: loosenut-wordpress:php8.3-apache
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8095:80"
+    environment: *wp-env
+    volumes: *wp-volumes
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "8096:8025"
+
+  wpcli:
+    image: wordpress:cli-php8.3
+    profiles: ["cli"]
+    user: "33:33"
+    depends_on:
+      - wordpress
+    environment:
+      <<: *wp-env
+      HOME: /tmp
+    volumes:
+      - wp:/var/www/html
+      - ./theme/loosenut:/var/www/html/wp-content/themes/loosenut
+      - ./plugins/loosenut-booking:/var/www/html/wp-content/plugins/loosenut-booking
+      - ./mu-plugins:/var/www/html/wp-content/mu-plugins
+      - ./docker/php.ini:/usr/local/etc/php/conf.d/loosenut.ini:ro
+      - ./scripts:/scripts
+      - ./media-src:/media-src
+
+volumes:
+  db:
+  wp:

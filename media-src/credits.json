@@ -1,0 +1,128 @@
+{
+  "workshop-stand": {
+    "title": "Bike workshop - bicycle repair shop",
+    "creator": "Alextredz",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Bike_workshop_-_bicycle_repair_shop.jpg",
+    "width": 1600,
+    "height": 1067
+  },
+  "truing-stand": {
+    "title": "Bicycle wheel truing stand",
+    "creator": "Foxtod",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Bicycle_wheel_truing_stand.jpg",
+    "width": 1600,
+    "height": 1064
+  },
+  "fixed-flat": {
+    "title": "Fixed flat",
+    "creator": "Schumi4ever",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Fixed_flat.JPG",
+    "width": 1600,
+    "height": 1200
+  },
+  "cassette": {
+    "title": "Close up seven speed gear",
+    "creator": "NonNerd",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Close_up_seven_speed_gear.jpg",
+    "width": 1600,
+    "height": 1200
+  },
+  "ebike": {
+    "title": "LACMTA Bike Share electric bicycle - drive side",
+    "creator": "Facewizard",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:LACMTA_Bike_Share_electric_bicycle_-_drive_side.jpg",
+    "width": 1600,
+    "height": 1200
+  },
+  "disc-brake": {
+    "title": "Shimano Ultegra bicycle disc brake (2015) - 02",
+    "creator": "Glory Cycles",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Shimano_Ultegra_bicycle_disc_brake_(2015)_-_02.jpg",
+    "width": 1600,
+    "height": 2234
+  },
+  "poster-stearns": {
+    "title": "Ride a Stearns and be content, bicycle advertising poster, 1896",
+    "creator": "Edward Penfield",
+    "licence": "Public domain",
+    "licenceUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Ride_a_Stearns_and_be_content,_bicycle_advertising_poster,_1896.jpg",
+    "width": 1600,
+    "height": 2151
+  },
+  "poster-falcon": {
+    "title": "Falcon. The Franco-American bicycle C° affiche (Autre modèle), Pal",
+    "creator": "Pal (1855-1942). Illustrateur",
+    "licence": "Public domain",
+    "licenceUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Falcon._The_Franco-American_bicycle_C%C2%B0_affiche_(Autre_mod%C3%A8le),_Pal.jpg",
+    "width": 1600,
+    "height": 2180
+  },
+  "poster-outing": {
+    "title": "Outing, special bicycle number. June LCCN2015645780",
+    "creator": "Artist Posters",
+    "licence": "Public domain",
+    "licenceUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Outing,_special_bicycle_number._June_LCCN2015645780.jpg",
+    "width": 1600,
+    "height": 2368
+  },
+  "davis-bikes": {
+    "title": "Bicycles, UC Davis",
+    "creator": "Shea",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Bicycles,_UC_Davis.jpg",
+    "width": 1600,
+    "height": 1200
+  },
+  "davis-rack": {
+    "title": "Davis Bike Rack",
+    "creator": "TransportObserver",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Davis_Bike_Rack.jpg",
+    "width": 1600,
+    "height": 2133
+  },
+  "old-workshop": {
+    "title": "Zweiradmechanikerwerkstatt - Deutsches Museum Verkehrszentrum",
+    "creator": "Mattes",
+    "licence": "Public domain",
+    "licenceUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Zweiradmechanikerwerkstatt_-_Deutsches_Museum_Verkehrszentrum.JPG",
+    "width": 1600,
+    "height": 1200
+  },
+  "workbench": {
+    "title": "Bicycle repair shop - bike parts on work bench",
+    "creator": "Alextredz",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Bicycle_repair_shop_-_bike_parts_on_work_bench.jpg",
+    "width": 1600,
+    "height": 1067
+  },
+  "wheel-build": {
+    "title": "Mostly built wheel on a truing stand",
+    "creator": "Seth Vidal",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Mostly_built_wheel_on_a_truing_stand.jpg",
+    "width": 1600,
+    "height": 2133
+  }
+}

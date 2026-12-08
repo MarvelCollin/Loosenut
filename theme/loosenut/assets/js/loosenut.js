@@ -1,0 +1,528 @@
+(() => {
+  const root = document.documentElement;
+  const gsap = window.gsap;
+  const ScrollTrigger = window.ScrollTrigger;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const inEditor = document.body.classList.contains('elementor-editor-active') || window.location.search.includes('elementor-preview');
+  const motion = !reduce.matches && !!gsap && !!ScrollTrigger && !inEditor;
+
+  window.lnReady = true;
+  if (!motion) root.classList.remove('ln-motion', 'ln-booting');
+  if (gsap && ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
+  if (ScrollTrigger) ScrollTrigger.config({ ignoreMobileResize: true });
+
+  const header = document.querySelector('.ln-top');
+  const setHeaderHeight = () => {
+    if (header) root.style.setProperty('--ln-top-h', header.offsetHeight + 'px');
+  };
+  setHeaderHeight();
+
+  initMenu();
+  initArea();
+  document.querySelectorAll('.ln-wall').forEach((wall) => initWall(wall));
+  if (motion) {
+    initReveals();
+    initTag();
+    initDrift();
+    if (finePointer.matches) initTrail();
+  } else {
+    document.querySelectorAll('.ln-tag').forEach((tag) => tag.classList.add('is-open'));
+  }
+  if (root.classList.contains('ln-booting') && !document.querySelector('.ln-wall.is-3d')) finishBoot();
+
+  function finishBoot() {
+    try { sessionStorage.setItem('ln-boot', '1'); } catch (e) { /* storage blocked */ }
+    if (!motion) {
+      root.classList.remove('ln-booting');
+      return;
+    }
+    const targets = [header, ...document.querySelectorAll('.ln-hero__intro > *, .ln-caption, .ln-wallctl')].filter(Boolean);
+    gsap.set(targets, { opacity: 0, y: 14 });
+    root.classList.remove('ln-booting');
+    gsap.to(targets, { opacity: 1, y: 0, duration: 0.8, ease: 'expo.out', stagger: 0.07, clearProps: 'transform,opacity' });
+  }
+
+  function initMenu() {
+    const button = document.querySelector('.ln-top__menu');
+    if (!button || !header) return;
+    button.addEventListener('click', () => {
+      const open = header.classList.toggle('is-open');
+      button.setAttribute('aria-expanded', String(open));
+      button.textContent = open ? 'Close' : 'Menu';
+    });
+  }
+
+  function initArea() {
+    document.querySelectorAll('.ln-area').forEach((area) => {
+      const form = area.querySelector('form');
+      const input = area.querySelector('input');
+      const out = area.querySelector('output');
+      let zips = {};
+      try { zips = JSON.parse(area.dataset.zips || '{}'); } catch (e) { zips = {}; }
+      const check = () => {
+        const zip = input.value.replace(/\D/g, '').slice(0, 5);
+        out.classList.remove('is-yes');
+        if (zip.length < 5) {
+          out.textContent = zip.length ? 'Five digits, please.' : '';
+          return;
+        }
+        if (zips[zip]) {
+          out.textContent = 'Yes, the van comes to you. ' + zips[zip] + '.';
+          out.classList.add('is-yes');
+        } else {
+          out.textContent = 'That one is outside our van route, but you are welcome to drop the bike at the shop.';
+        }
+      };
+      form.addEventListener('submit', (event) => { event.preventDefault(); check(); });
+      input.addEventListener('input', () => { if (input.value.replace(/\D/g, '').length === 5) check(); });
+    });
+  }
+
+  function textOf(el) {
+    return el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
+  }
+
+  function initWall(wall) {
+    const hero = wall.closest('.ln-hero') || wall.parentElement;
+    const panels = Array.from(wall.querySelectorAll(':scope > .ln-panel, :scope > .e-con-inner > .ln-panel'));
+    const count = panels.length;
+    if (count < 3) return;
+
+    const items = panels.map((panel) => ({
+      panel,
+      title: textOf(panel.querySelector('.ln-panel__title')),
+      meta: textOf(panel.querySelector('.ln-panel__ticket')),
+      link: panel.querySelector('.ln-panel__link a'),
+      poster: panel.classList.contains('ln-panel--poster'),
+    }));
+
+    const caption = hero.querySelector('.ln-caption');
+    const titleWidget = caption && caption.querySelector('.ln-caption__title');
+    const titleEl = titleWidget && (titleWidget.querySelector('.elementor-heading-title') || titleWidget);
+    const metaEl = caption && caption.querySelector('.ln-caption__meta');
+    const linkWidget = caption && caption.querySelector('.ln-caption__link');
+    const linkEl = linkWidget && linkWidget.querySelector('a');
+    if (caption && !caption.querySelector('.ln-caption__plate')) {
+      const plate = document.createElement('div');
+      plate.className = 'ln-caption__plate';
+      Array.from(caption.children).forEach((child) => plate.append(child));
+      caption.append(plate);
+    }
+
+    const stage = document.createElement('div');
+    stage.className = 'ln-stage';
+    hero.insertBefore(stage, wall);
+    const controls = document.createElement('div');
+    controls.className = 'ln-wallctl';
+    controls.innerHTML = '<div class="ln-switchwrap"><div class="ln-switch" role="group" aria-label="How to show the jobs"><button type="button" data-view="wall">Wall</button><button type="button" data-view="list">List</button></div></div><button type="button" class="ln-arrow" data-step="-1" aria-label="Previous job on the wall">&larr;</button><button type="button" class="ln-arrow" data-step="1" aria-label="Next job on the wall">&rarr;</button>';
+    const switchWrap = controls.querySelector('.ln-switchwrap');
+    stage.append(controls, wall);
+    if (caption) stage.append(caption);
+
+    const canWall = motion && 'CSS' in window && CSS.supports('transform-style', 'preserve-3d');
+    let view = 'wall';
+    try { view = localStorage.getItem('ln-view') === 'list' ? 'list' : 'wall'; } catch (e) { view = 'wall'; }
+    if (!canWall) {
+      view = 'list';
+      switchWrap.hidden = true;
+    }
+
+    const track = document.createElement('div');
+    track.className = 'ln-wall__track';
+    const step = 360 / count;
+    const state = { angle: 0, offset: 0, scroll: 0, current: -1, geometry: null, trigger: null, ticking: false };
+
+    function geometry() {
+      const width = wall.clientWidth || window.innerWidth;
+      const height = wall.clientHeight || window.innerHeight * 0.7;
+      const phone = width < 700;
+      const radius = phone ? Math.max(width * 1.3, 420) : Math.max(width * 0.75, 640);
+      const perspective = radius * (phone ? 0.9 : 0.55);
+      const seg = 2 * radius * Math.tan(Math.PI / count) + 2;
+      const far = perspective / (perspective + radius);
+      const picCentre = phone ? 0.34 : 0.36;
+      const picw = Math.min(seg * (phone ? 0.8 : 0.78), (height * (phone ? 0.36 : 0.42)) / far / 1.25);
+      const top = -(0.5 - 0.08) * height / far;
+      const bottom = ((phone ? 0.62 : 0.66) - 0.5) * height / far;
+      const pictop = (picCentre - 0.5) * height / far - picw * 0.625;
+      return { width, height, radius, perspective, seg, picw, segtop: top, segh: bottom - top, pictop: pictop - top };
+    }
+
+    function applyGeometry() {
+      const g = geometry();
+      state.geometry = g;
+      wall.style.setProperty('--p', g.perspective.toFixed(1) + 'px');
+      wall.style.setProperty('--r', g.radius.toFixed(1) + 'px');
+      wall.style.setProperty('--seg', g.seg.toFixed(1) + 'px');
+      wall.style.setProperty('--segh', g.segh.toFixed(1) + 'px');
+      wall.style.setProperty('--segtop', g.segtop.toFixed(1) + 'px');
+      wall.style.setProperty('--picw', g.picw.toFixed(1) + 'px');
+      wall.style.setProperty('--pictop', g.pictop.toFixed(1) + 'px');
+      render();
+    }
+
+    function wrap(deg) {
+      return ((deg % 360) + 540) % 360 - 180;
+    }
+
+    function render() {
+      const g = state.geometry;
+      if (!g) return;
+      track.style.transform = 'translateZ(0px)';
+      items.forEach((item, i) => {
+        const a = wrap(i * step - state.angle);
+        const abs = Math.abs(a);
+        item.panel.style.setProperty('--a', a.toFixed(3) + 'deg');
+        item.panel.style.setProperty('--shade', Math.min(0.85, Math.max(0, (abs - 20) / 90)).toFixed(3));
+        item.panel.style.visibility = abs > 100 ? 'hidden' : 'visible';
+        item.panel.classList.toggle('is-far', abs > 56);
+      });
+      const nearest = ((Math.round(state.angle / step) % count) + count) % count;
+      if (nearest !== state.current) setCurrent(nearest);
+    }
+
+    function splitTitle(text) {
+      if (!titleEl) return [];
+      titleEl.setAttribute('aria-label', text);
+      titleEl.textContent = '';
+      return text.split('').map((ch) => {
+        const span = document.createElement('span');
+        span.className = 'ln-char';
+        span.setAttribute('aria-hidden', 'true');
+        span.textContent = ch === ' ' ? ' ' : ch;
+        titleEl.append(span);
+        return span;
+      });
+    }
+
+    function setCurrent(index) {
+      const first = state.current === -1;
+      state.current = index;
+      const item = items[index];
+      items.forEach((it, i) => it.panel.classList.toggle('is-current', i === index));
+      if (!caption) return;
+      const chars = splitTitle(item.title);
+      if (metaEl) metaEl.textContent = (item.poster ? 'On the wall: ' : 'On the stand: ') + item.meta;
+      if (linkWidget) {
+        linkWidget.hidden = !item.link;
+        if (item.link && linkEl) {
+          linkEl.href = item.link.href;
+          const label = linkEl.querySelector('.elementor-button-text') || linkEl;
+          label.textContent = 'Book this job \u2192';
+        }
+      }
+      if (!first && motion && chars.length) {
+        gsap.fromTo(chars, { yPercent: 70, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.55, ease: 'expo.out', stagger: 0.014, overwrite: true });
+      }
+    }
+
+    function tick() {
+      const target = state.scroll + state.offset;
+      const diff = target - state.angle;
+      if (Math.abs(diff) < 0.02) {
+        state.angle = target;
+        render();
+        state.ticking = false;
+        return;
+      }
+      state.angle += diff * 0.14;
+      render();
+      requestAnimationFrame(tick);
+    }
+
+    function kick() {
+      if (state.ticking) return;
+      state.ticking = true;
+      requestAnimationFrame(tick);
+    }
+
+    function goTo(index) {
+      const target = state.scroll + state.offset;
+      const currentIndex = Math.round(target / step);
+      let delta = (index - currentIndex) % count;
+      if (delta > count / 2) delta -= count;
+      if (delta < -count / 2) delta += count;
+      state.offset = (currentIndex + delta) * step - state.scroll;
+      kick();
+    }
+
+    function snap() {
+      const target = state.scroll + state.offset;
+      state.offset = Math.round(target / step) * step - state.scroll;
+      kick();
+    }
+
+    let drag = null;
+    wall.addEventListener('pointerdown', (event) => {
+      if (!wall.classList.contains('is-3d') || event.button > 0) return;
+      drag = { x: event.clientX, y: event.clientY, start: state.offset, moved: false, id: event.pointerId };
+    });
+    wall.addEventListener('pointermove', (event) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      if (!drag.moved && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+        drag.moved = true;
+        wall.classList.add('is-dragging');
+        try { wall.setPointerCapture(event.pointerId); } catch (e) { /* capture unsupported */ }
+      }
+      if (drag.moved) {
+        const degPerPx = 360 / (2 * Math.PI * state.geometry.radius) * 1.6;
+        state.offset = drag.start - dx * degPerPx;
+        kick();
+      }
+    });
+    const endDrag = () => {
+      if (!drag) return;
+      if (drag.moved) {
+        wall.dataset.justDragged = '1';
+        setTimeout(() => { delete wall.dataset.justDragged; }, 50);
+        snap();
+      }
+      wall.classList.remove('is-dragging');
+      drag = null;
+    };
+    wall.addEventListener('pointerup', endDrag);
+    wall.addEventListener('pointercancel', endDrag);
+    wall.addEventListener('click', (event) => {
+      if (!wall.classList.contains('is-3d')) return;
+      if (wall.dataset.justDragged) {
+        event.preventDefault();
+        return;
+      }
+      const panel = event.target.closest('.ln-panel');
+      if (!panel) return;
+      const index = panels.indexOf(panel);
+      if (index !== state.current) {
+        event.preventDefault();
+        goTo(index);
+      } else if (items[index].link && !event.target.closest('a')) {
+        window.location.href = items[index].link.href;
+      }
+    });
+    wall.addEventListener('focusin', (event) => {
+      if (!wall.classList.contains('is-3d')) return;
+      const panel = event.target.closest('.ln-panel');
+      if (panel) goTo(panels.indexOf(panel));
+    });
+    controls.querySelectorAll('.ln-arrow').forEach((button) => {
+      button.addEventListener('click', () => goTo((state.current + Number(button.dataset.step) + count) % count));
+    });
+    wall.addEventListener('keydown', (event) => {
+      if (!wall.classList.contains('is-3d')) return;
+      if (event.key === 'ArrowRight') { event.preventDefault(); goTo((state.current + 1) % count); }
+      if (event.key === 'ArrowLeft') { event.preventDefault(); goTo((state.current - 1 + count) % count); }
+    });
+
+    function enterWall() {
+      wall.classList.add('is-3d');
+      hero.classList.add('is-3d');
+      stage.classList.add('is-3d');
+      if (!track.parentElement) {
+        panels.forEach((panel) => track.append(panel));
+        wall.append(track);
+      }
+      wall.setAttribute('tabindex', '0');
+      wall.setAttribute('role', 'region');
+      wall.setAttribute('aria-roledescription', 'carousel');
+      wall.setAttribute('aria-label', 'The workshop wall. Use the arrow keys or the arrow buttons to walk along it.');
+      applyGeometry();
+      state.trigger = ScrollTrigger.create({
+        trigger: stage,
+        start: 'top top+=' + (header ? header.offsetHeight : 0),
+        end: () => '+=' + Math.round(window.innerHeight * 0.28 * (count - 1)),
+        snap: { snapTo: 1 / (count - 1), duration: { min: 0.2, max: 0.6 }, delay: 0.15, ease: 'power2.out' },
+        pin: true,
+        pinSpacing: true,
+        anticipatePin: 1,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => {
+          state.scroll = self.progress * step * (count - 1);
+          kick();
+        },
+      });
+    }
+
+    function leaveWall() {
+      if (state.trigger) {
+        state.trigger.kill(true);
+        state.trigger = null;
+      }
+      wall.classList.remove('is-3d');
+      hero.classList.remove('is-3d');
+      stage.classList.remove('is-3d');
+      if (track.parentElement) {
+        panels.forEach((panel) => wall.append(panel));
+        track.remove();
+      }
+      panels.forEach((panel) => {
+        panel.style.removeProperty('visibility');
+        panel.classList.remove('is-current');
+      });
+      wall.removeAttribute('tabindex');
+      wall.removeAttribute('role');
+      wall.removeAttribute('aria-roledescription');
+      wall.removeAttribute('aria-label');
+      ScrollTrigger && ScrollTrigger.refresh();
+    }
+
+    function setView(next) {
+      view = next;
+      try { localStorage.setItem('ln-view', next); } catch (e) { /* storage blocked */ }
+      controls.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === next)));
+      if (next === 'wall' && canWall) enterWall(); else leaveWall();
+      if (next === 'list' && motion) {
+        gsap.fromTo(panels, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out', stagger: 0.05, clearProps: 'transform,opacity' });
+      }
+    }
+    controls.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.view !== view) setView(b.dataset.view); }));
+
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        setHeaderHeight();
+        if (wall.classList.contains('is-3d')) applyGeometry();
+      }, 150);
+    });
+
+    setView(view);
+
+    if (view === 'wall' && canWall && root.classList.contains('ln-booting')) {
+      state.angle = -step * 2.5;
+      render();
+      const proxy = { a: state.angle };
+      gsap.to(proxy, {
+        a: 0,
+        duration: 1.6,
+        ease: 'expo.out',
+        delay: 0.1,
+        onUpdate: () => { state.angle = proxy.a; render(); },
+        onComplete: () => kick(),
+      });
+      setTimeout(finishBoot, 650);
+    } else if (root.classList.contains('ln-booting')) {
+      finishBoot();
+    }
+  }
+
+  function initReveals() {
+    const sections = document.querySelectorAll('.ln-section, .ln-svc-hero, .ln-page');
+    sections.forEach((section) => {
+      const parts = Array.from(section.querySelectorAll('.elementor-widget')).filter((el) => !el.closest('.ln-rows, .ln-quotes, .ln-tag, .ln-wall'));
+      const images = Array.from(section.querySelectorAll('.ln-reveal')).filter((el) => !el.closest('.ln-wall'));
+      parts.forEach((el) => el.classList.add('ln-rise-item'));
+      if (parts.length) {
+        ScrollTrigger.batch(parts, {
+          start: 'top 88%',
+          once: true,
+          onEnter: (batch) => gsap.fromTo(batch, { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.9, ease: 'expo.out', stagger: 0.08, overwrite: true, clearProps: 'transform' }),
+        });
+      }
+      images.forEach((wrapEl) => {
+        const img = wrapEl.querySelector('img');
+        if (!img) return;
+        gsap.fromTo(wrapEl, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: wrapEl, start: 'top 85%', once: true } });
+        gsap.fromTo(img, { scale: 1.14 }, { scale: 1, duration: 1.4, ease: 'expo.out', scrollTrigger: { trigger: wrapEl, start: 'top 85%', once: true } });
+      });
+      section.querySelectorAll('.ln-reveal.ln-drift img').forEach((img) => {
+        gsap.fromTo(img, { yPercent: -6 }, { yPercent: 6, ease: 'none', scrollTrigger: { trigger: img.closest('.ln-reveal'), start: 'top bottom', end: 'bottom top', scrub: true } });
+      });
+    });
+
+    document.querySelectorAll('.ln-rows').forEach((list) => {
+      const rows = Array.from(list.querySelectorAll('.ln-row'));
+      rows.forEach((row) => {
+        const fill = gsap.utils.toArray(row.children);
+        gsap.set(fill, { opacity: 0, y: 14 });
+        row.style.setProperty('--fill', '0');
+      });
+      ScrollTrigger.batch(rows, {
+        start: 'top 90%',
+        once: true,
+        onEnter: (batch) => {
+          batch.forEach((row, i) => {
+            const delay = i * 0.08;
+            gsap.fromTo(row, { '--ln-row-fill': 0 }, { '--ln-row-fill': 1, duration: 0.9, ease: 'expo.out', delay });
+            gsap.to(row.children, { opacity: 1, y: 0, duration: 0.7, ease: 'expo.out', delay: delay + 0.16, stagger: 0.04, clearProps: 'transform' });
+          });
+        },
+      });
+    });
+  }
+
+  function initTag() {
+    document.querySelectorAll('.ln-tag').forEach((tag) => {
+      ScrollTrigger.create({ trigger: tag, start: 'top 82%', once: true, onEnter: () => tag.classList.add('is-open') });
+    });
+  }
+
+  function initDrift() {
+    const mq = window.matchMedia('(min-width: 900px)');
+    document.querySelectorAll('.ln-quotes').forEach((row) => {
+      if (!mq.matches) return;
+      row.classList.add('is-drift');
+      const distance = () => Math.max(0, row.scrollWidth - row.clientWidth);
+      gsap.fromTo(row.children, { x: () => distance() * 0.15 }, {
+        x: () => -distance() * 0.85,
+        ease: 'none',
+        scrollTrigger: { trigger: row, start: 'top bottom', end: 'bottom top', scrub: 0.8, invalidateOnRefresh: true },
+      });
+    });
+  }
+
+  function initTrail() {
+    const canvas = document.querySelector('.ln-trail');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const points = [];
+    const life = 650;
+    let running = false;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const size = () => {
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    size();
+    window.addEventListener('resize', size);
+    window.addEventListener('pointermove', (event) => {
+      if (event.pointerType !== 'mouse') return;
+      const last = points[points.length - 1];
+      if (last && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 7) return;
+      points.push({ x: event.clientX, y: event.clientY, t: performance.now() });
+      if (points.length > 80) points.shift();
+      if (!running) {
+        running = true;
+        requestAnimationFrame(draw);
+      }
+    }, { passive: true });
+    function draw(now) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      while (points.length && now - points[0].t > life) points.shift();
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1];
+        const b = points[i];
+        const age = 1 - (now - b.t) / life;
+        const angle = Math.atan2(b.y - a.y, b.x - a.x);
+        const nx = Math.cos(angle + Math.PI / 2);
+        const ny = Math.sin(angle + Math.PI / 2);
+        const side = i % 2 ? 1 : -1;
+        ctx.strokeStyle = 'rgba(220,242,58,' + (age * 0.9).toFixed(3) + ')';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(b.x - nx * 7 + side * Math.cos(angle) * 2, b.y - ny * 7 + side * Math.sin(angle) * 2);
+        ctx.lineTo(b.x + nx * 7 - side * Math.cos(angle) * 2, b.y + ny * 7 - side * Math.sin(angle) * 2);
+        ctx.stroke();
+      }
+      if (points.length) {
+        requestAnimationFrame(draw);
+      } else {
+        running = false;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+  }
+})();
